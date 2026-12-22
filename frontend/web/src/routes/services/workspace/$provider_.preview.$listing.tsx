@@ -79,7 +79,7 @@ function Preview() {
       </Link>
       <div className="market-preview-banners">
         <p role="note" className="market-banner market-banner-ok">
-          Preview — this is what customers see. Booking is disabled here.
+          Preview: this is what customers see. Booking is disabled here.
         </p>
         {preview.problems.length > 0 && (
           <section

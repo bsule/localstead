@@ -1,4 +1,4 @@
-# 02 — API Contract (Django REST, v2)
+# 02: API Contract (Django REST, v2)
 
 Base URL: `${DJANGO_API_URL}/api`. JSON everywhere. Trailing slashes **required**. This doc is the human source of truth; `backend/schema.yml` is the machine one. Keep them in sync (see README rule 5).
 
@@ -72,7 +72,7 @@ worker as `ok`, `stale`, `failing` or `missing`. It never fails the check.
 
 ---
 
-## 2. Users — `/api/users/`
+## 2. Users: `/api/users/`
 
 ### Shared shape: `User`
 ```json
@@ -116,7 +116,7 @@ returns `400` with `fields.token`. A weak password returns `fields.new_password`
 
 ---
 
-## 3. Catalog — items, categories, brands
+## 3. Catalog: items, categories, brands
 
 ### Shared shapes
 
@@ -252,7 +252,7 @@ Creating/deleting a review recomputes the item's `rating_avg` and `review_count`
 
 ---
 
-## 5. Cart — `/api/cart/`
+## 5. Cart: `/api/cart/`
 
 Identity resolution (every cart endpoint):
 1. Authenticated → the user's cart (created if missing).
@@ -283,7 +283,7 @@ Lines ordered by `added_at` ascending. Lines whose item became inactive are drop
 Request `{ "item_id": 4, "quantity": 1 }` (quantity ≥ 1, default 1). **Adds** to existing quantity. → `200 Cart`.
 Errors: `404 item_not_found`, `400 insufficient_stock` if resulting quantity > stock (`details.available`).
 ### `PATCH /api/cart/lines/<item_id>/` 🔓
-Request `{ "quantity": 3 }` — **sets** quantity; `0` removes the line. → `200 Cart`. Same errors; `404 not_found` if line absent.
+Request `{ "quantity": 3 }` - **sets** quantity; `0` removes the line. → `200 Cart`. Same errors; `404 not_found` if line absent.
 ### `DELETE /api/cart/lines/<item_id>/` 🔓 → `200 Cart` (idempotent)
 ### `DELETE /api/cart/` 🔓 → `200 Cart` (empty)
 ### `POST /api/cart/merge/` 🔐
@@ -291,7 +291,7 @@ Request `{ "token": "<guest uuid>" }` → merges guest lines into the user cart 
 
 ---
 
-## 6. Orders — `/api/orders/` (all 🔐)
+## 6. Orders: `/api/orders/` (all 🔐)
 
 `Address`:
 ```json

@@ -13,7 +13,7 @@
   {
     "id": 2,
     "name": "Xbox One",
-    "description": "Go all-digital with Xbox Series S and enjoy next-gen performance in the smallest Xbox ever, at a great price. Make the most of every gaming minute with Quick Resume, lightning-fast load times, and gameplay of up to 120 FPS\u2014all powered by Xbox Velocity Architecture. Enjoy digital games from four generations of Xbox, with hundreds of optimized titles that look and play better than ever. Get the most out of your Xbox Series S with Xbox Game Pass Ultimate (membership sold separately) and be the first to play new games like Starfield and Forza Motorsport on day one. Plus, enjoy hundreds of games like Minecraft Legends, Halo Infinite, and Forza Horizon 5 with friends on console, PC, and cloud. With games added all the time, there\u2019s always something new to play.",
+    "description": "Go all-digital with Xbox Series S and enjoy next-gen performance in the smallest Xbox ever, at a great price. Make the most of every gaming minute with Quick Resume, lightning-fast load times, and gameplay of up to 120 FPS, all powered by Xbox Velocity Architecture. Enjoy digital games from four generations of Xbox, with hundreds of optimized titles that look and play better than ever. Get the most out of your Xbox Series S with Xbox Game Pass Ultimate (membership sold separately) and be the first to play new games like Starfield and Forza Motorsport on day one. Plus, enjoy hundreds of games like Minecraft Legends, Halo Infinite, and Forza Horizon 5 with friends on console, PC, and cloud. With games added all the time, there\u2019s always something new to play.",
     "price": 249.99,
     "amount_in_stock": 10,
     "image": "images/MS_-_One_S.png",
@@ -79,7 +79,7 @@
   {
     "id": 9,
     "name": "Motorola One Ace",
-    "description": "With our most advanced low-light features on the 50MP camera, it\u2019s easy to capture sharp and bright photos at night. Get power for the day by charging 50% of your battery in just 15 minutes. Enjoy a beautifully curved design featuring vegan leather. Access anything with one touch of the Quick Button\u2014plus get 256GB of storage, Snapdragon performance, and a cinematic pOLED display. Day or night, Motorola edge is just right.",
+    "description": "With our most advanced low-light features on the 50MP camera, it\u2019s easy to capture sharp and bright photos at night. Get power for the day by charging 50% of your battery in just 15 minutes. Enjoy a beautifully curved design featuring vegan leather. Access anything with one touch of the Quick Button, plus get 256GB of storage, Snapdragon performance, and a cinematic pOLED display. Day or night, Motorola edge is just right.",
     "price": 89.99,
     "amount_in_stock": 10,
     "image": "images/41sDJheWbDL.jpg",
@@ -112,7 +112,7 @@
   {
     "id": 12,
     "name": "LG C3 Series OLED",
-    "description": "The OLED evo C-Series is powered by the \u03b19 AI Processor Gen6\u2014made exclusively for LG OLED\u2014for beautiful picture and performance. The Brightness Booster improves brightness so you get luminous picture and high contrast, even in well-lit rooms.\u00b9 AI-assisted deep learning analyzes what you're watching to choose the best picture and sound setting for your content.",
+    "description": "The OLED evo C-Series is powered by the \u03b19 AI Processor Gen6, made exclusively for LG OLED, for beautiful picture and performance. The Brightness Booster improves brightness so you get luminous picture and high contrast, even in well-lit rooms.\u00b9 AI-assisted deep learning analyzes what you're watching to choose the best picture and sound setting for your content.",
     "price": 1449.99,
     "amount_in_stock": 10,
     "image": "images/s-l1200.jpg",
@@ -123,7 +123,7 @@
   {
     "id": 13,
     "name": "Microsoft Surface Pro",
-    "description": "The most flexible laptop, reimagined \u2014 Surface Pro helps you get the most out of your day with accelerated performance that unlocks a new AI era to enable Copilot experiences, and battery life\u2085 to keep you going all-day long.",
+    "description": "The most flexible laptop, reimagined. Surface Pro helps you get the most out of your day with accelerated performance that unlocks a new AI era to enable Copilot experiences, and battery life\u2085 to keep you going all-day long.",
     "price": 979.99,
     "amount_in_stock": 10,
     "image": "images/41784162-1.webp",
@@ -167,7 +167,7 @@
   {
     "id": 17,
     "name": "Basilisk V3 Gaming Mouse",
-    "description": "The king returns to raise the game. Enter the Razer Basilisk V3 Pro\u2014the most advanced gaming mouse. Armed to the teeth with industry-leading technology, unlock your maximum potential.",
+    "description": "The king returns to raise the game. Enter the Razer Basilisk V3 Pro, the most advanced gaming mouse. Armed to the teeth with industry-leading technology, unlock your maximum potential.",
     "price": 129.99,
     "amount_in_stock": 10,
     "image": "images/71L-flqtTwL.jpg",

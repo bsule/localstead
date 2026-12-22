@@ -104,7 +104,7 @@ function Compare() {
                   const values = items.map(
                     (item) =>
                       item.specs.find((spec) => spec.label === label)?.value ??
-                      '—',
+                      'N/A',
                   )
                   return (
                     <tr

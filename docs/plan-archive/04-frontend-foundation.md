@@ -1,13 +1,13 @@
-# 04 — Frontend Foundation (`frontend/web`)
+# 04: Frontend Foundation (`frontend/web`)
 
 > TanStack APIs below follow the docs as of Dec 2026 (Start 1.x). **Always check the installed types**. If a name differs (e.g. `.validator` vs `.inputValidator`, `queryClient.query` vs `ensureQueryData`), use the installed one and add a one-line note in your PR.
 
 ---
 
-## P0-2 — Scaffold the app
+## P0-2: Scaffold the app
 
 **Owns:** `frontend/web/**` (bootstrap only)
-**Depends on:** —
+**Depends on:** None
 
 ### Steps
 1. Create `frontend/web` from the official TanStack Start React template (`npm create @tanstack/start@latest` or the "build from scratch" guide). Use **npm**, TypeScript, React 19. Remove the template's demo routes.
@@ -51,7 +51,7 @@
 
 ---
 
-## F1 — Design system, theme, UI primitives
+## F1: Design system, theme, UI primitives
 
 **Owns:** `src/styles/**`, `src/components/ui/**`, `components.json`, `src/lib/utils.ts`, `src/lib/site.ts`, `src/server/fns/theme.ts`, `src/components/layout/ThemeToggle.tsx`, `src/routes/_dev/design.tsx` (dev-only kitchen-sink page)
 **Depends on:** P0-2
@@ -77,7 +77,7 @@
 
 ---
 
-## F2 — Data layer
+## F2: Data layer
 
 **Owns:** `src/router.tsx`, `src/server/django.server.ts`, `src/server/errors.ts`, `src/server/jwt.server.ts`, `src/server/fns/catalog.ts`, `src/server/fns/reviews.ts`, `src/lib/api/**`, `src/lib/queries/{keys,catalog,reviews}.ts`, `src/lib/format.ts`, `src/lib/search/catalog-search.ts`
 **Depends on:** P0-2, B1. You can start against `02-api-contract.md` before B3 lands. Hand-write temporary types in `types.ts`, then switch to generated ones and run `npm run gen:api` after B3/B4 merge.
@@ -151,7 +151,7 @@
 
 ---
 
-## F3 — Auth BFF + session
+## F3: Auth BFF + session
 
 **Owns:** `src/start.ts`, `src/server/middleware.ts`, `src/server/cookies.server.ts`, `src/server/fns/session.ts`, `src/lib/queries/session.ts`, `src/routes/__root.tsx` (beforeLoad/context parts), `src/routes/_auth.tsx`, `src/routes/_auth/login.tsx`, `src/routes/_auth/signup.tsx`, `src/routes/_shop/_authed.tsx`, `src/components/auth/**`, `src/hooks/useSession.ts`
 **Depends on:** F2, B5
@@ -189,7 +189,7 @@
 
 ---
 
-## F4 — App shell + shared commerce components
+## F4: App shell + shared commerce components
 
 **Owns:** `src/routes/_shop.tsx`, `src/components/layout/**` (except ThemeToggle), `src/components/commerce/**`, `src/components/feedback/**` (NotFound, ErrorState, EmptyState), `src/routes/__root.tsx` (providers, Toaster, devtools, NavProgress, error/notFound components)
 **Depends on:** F1, F2 (F3 for the account menu. Render a "Sign in" link until F3 lands.)
@@ -203,12 +203,12 @@
    - Right: search trigger button (looks like an input: "Search products… ⌘K"). It dispatches an `open-command-palette` event, or uses a tiny zustand-free context from `components/layout/palette-context.tsx`, which F8 consumes. Then ThemeToggle, account menu (DropdownMenu: when logged out → Sign in / Create account; when logged in → name, Orders, Account, Log out), and a cart button with a badge (`<CartButton/>` reads `useCart().itemCount` once F7 lands. Until then it links to `/cart` with no badge).
    - Mobile (< lg): hamburger → Sheet with the category accordion + links; the search icon opens the palette.
    - Skip link "Skip to content".
-3. **`SiteFooter`**: 4 link columns (Shop: categories; Help: shipping/returns placeholders; Account; About) plus a newsletter input (client-only toast "Subscribed!" — no backend), copyright, and the theme toggle.
+3. **`SiteFooter`**: 4 link columns (Shop: categories; Help: shipping/returns placeholders; Account; About) plus a newsletter input (client-only toast "Subscribed!" - no backend), copyright, and the theme toggle.
 4. **`NavProgress`**: thin top progress bar driven by `useRouterState({ select: s => s.status === 'pending' })`, shown after a 150 ms delay.
 5. **Feedback components:** `NotFound` (big "404", search input, popular categories), `ErrorState` (message, retry button calling `router.invalidate()`, details when DEV), `EmptyState` (icon, title, body, action).
 6. **`__root.tsx`** (F4 parts): QueryClientProvider (if not wrapped by the integration), `<Toaster/>` (sonner, bottom-right), TanStack devtools in DEV only, `errorComponent`/`notFoundComponent`, default `head()` (charset, viewport, title template `"%s · Ecom"`, description, theme-color for both schemes, favicon).
 
-### Shared commerce components (`src/components/commerce/`) — used by F5/F6/F9/F10/F11/F12
+### Shared commerce components (`src/components/commerce/`): used by F5/F6/F9/F10/F11/F12
 | Component | Props | Notes |
 |---|---|---|
 | `ProductImage` | `src, alt, size: 'card'\|'hero'\|'thumb', viewTransitionName?, priority?` | Always-light "stage" background, `object-contain`, `loading="lazy"` unless `priority`, fixed aspect ratio (no CLS), graceful fallback icon when `src` is null or fails |
@@ -216,13 +216,13 @@
 | `Rating` | `value: string, count?: number, size` | 5 stars with fractional fill via a clipped overlay (replaces the old StarRating), `aria-label="Rated 4.7 out of 5"` |
 | `StockBadge` | `stock` | "In stock" / "Only 3 left" (≤ 3) / "Out of stock" |
 | `ProductBadges` | `item` | "New", "-10%", "Best seller" (sales rank isn't in the API, so skip it), "Featured" |
-| `ProductCard` | `item: ItemSummary, variant: 'grid'\|'list'\|'compact', priority?, linkProps?` | Whole card is a `<Link to="/products/$slug">` with `preload="intent"`. The image has `viewTransitionName` `product-${id}`. Hover: image scales 1.03 and a secondary action row fades in (**Quick view** button — F9 wires it via the `linkProps`/`onQuickView` prop; **Add to cart** icon button — calls `useCartActions().add` once F7 exists, otherwise hidden; **wishlist heart** — F11). Keyboard: actions reachable by tab and visible on `:focus-within` |
+| `ProductCard` | `item: ItemSummary, variant: 'grid'\|'list'\|'compact', priority?, linkProps?` | Whole card is a `<Link to="/products/$slug">` with `preload="intent"`. The image has `viewTransitionName` `product-${id}`. Hover: image scales 1.03 and a secondary action row fades in (**Quick view** button - F9 wires it via the `linkProps`/`onQuickView` prop; **Add to cart** icon button - calls `useCartActions().add` once F7 exists, otherwise hidden; **wishlist heart** - F11). Keyboard: actions reachable by tab and visible on `:focus-within` |
 | `ProductGrid` | `items, variant, emptyState?` | Responsive grid: 2 cols mobile, 3 md, 4 xl. List variant = one column of horizontal cards |
 | `ProductGridSkeleton` | `count, variant` | Matches the card dimensions exactly |
 | `ProductRail` | `title, items, href?` | Horizontal scroll-snap carousel with arrow buttons (hidden on touch), used for related / recently viewed / home |
 | `SectionHeading` | `title, eyebrow?, action?` | |
 
-**Interfaces for features not built yet** — create these stubs so feature tasks compile in parallel:
+**Interfaces for features not built yet** - create these stubs so feature tasks compile in parallel:
 - `src/lib/cart/index.ts` (**F7 owns the implementation**; F4 creates the stub with this exact signature):
   ```ts
   export type AddToCartInput = { item: Pick<ItemSummary, 'id'|'slug'|'name'|'image'|'price'|'compare_at_price'|'stock'|'in_stock'>; quantity?: number }

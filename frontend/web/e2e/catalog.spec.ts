@@ -124,7 +124,7 @@ test('opens search by shortcut and selects a product using the keyboard', async 
   await page.goto('/')
   await expect(
     page.getByRole('button', { name: 'Search products' }),
-  ).toBeVisible()
+  ).toBeEnabled()
   await page.keyboard.press('/')
   const palette = page.getByRole('dialog', { name: 'Search products' })
   const query = palette.getByRole('searchbox', { name: 'Search catalog' })

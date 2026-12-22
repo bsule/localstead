@@ -1,4 +1,4 @@
-# 05 — Frontend Feature Tasks
+# 05: Frontend Feature Tasks
 
 All tasks assume F1–F4 are done (except where noted). Use the shared commerce components and interfaces from F4. Don't fork them; if one needs a new prop, add it (additive) and mention it in the PR.
 
@@ -6,7 +6,7 @@ Showcase features are tagged **[TS-★]** (TanStack-specific). Each of these **m
 
 ---
 
-## F5 — Catalog pages: URL-driven filters, facets, pagination, collections, search
+## F5: Catalog pages: URL-driven filters, facets, pagination, collections, search
 
 **Owns:** `src/routes/_shop/c.$category.tsx`, `src/routes/_shop/collections.$collection.tsx`, `src/routes/_shop/search.tsx`, `src/components/catalog/**`, `src/lib/queries/catalog-page.ts`, `src/hooks/useCatalogNavigation.ts`. Additive: `router.tsx` (view transition options)
 **Depends on:** F4, B3
@@ -80,7 +80,7 @@ Wraps `useNavigate({ from: Route.fullPath })` + `Route.useSearch()` and exposes 
 
 ---
 
-## F6 — Product detail page (PDP)
+## F6: Product detail page (PDP)
 
 **Owns:** `src/routes/_shop/products.$slug.tsx`, `src/components/product/**`. Append-only: `src/styles/transitions.css`
 **Depends on:** F4, B3, B4 (cart via the F4 stub interface; F7 makes it real)
@@ -126,7 +126,7 @@ head: ({ loaderData }) => ({ meta: [title, description, og:title, og:image, og:t
 
 ---
 
-## F7 — Cart: TanStack DB, drawer, cart page, guest merge
+## F7: Cart: TanStack DB, drawer, cart page, guest merge
 
 **Owns:** `src/lib/cart/**` (replaces the stub), `src/lib/collections/cart.ts`, `src/server/fns/cart.ts`, `src/lib/queries/cart.ts`, `src/components/cart/**`, `src/routes/_shop/cart.tsx`. One-line edit in `components/layout/slots.tsx` (mount `CartDrawer`) and `CartButton`
 **Depends on:** F3, B6
@@ -156,12 +156,12 @@ head: ({ loaderData }) => ({ meta: [title, description, og:title, og:image, og:t
 - Clicking Add updates the badge in < 16 ms (optimistic). With Django stopped, Add shows an error toast and the badge rolls back.
 - Rapid stepper clicks → a single PATCH (network tab).
 - Stock limit → toast "Only 3 left", and the quantity snaps back.
-- `/cart` HTML response contains the cart data payload, and the component renders client-side (view-source shows no rendered cart markup — expected for `data-only`).
+- `/cart` HTML response contains the cart data payload, and the component renders client-side (view-source shows no rendered cart markup - expected for `data-only`).
 - Vitest: cents math, row mapping, debounce behavior (fake timers).
 
 ---
 
-## F8 — ⌘K command palette search
+## F8: ⌘K command palette search
 
 **Owns:** `src/components/search/**`, `src/lib/collections/recent-searches.ts`. One-line edit in `components/layout/slots.tsx`
 **Depends on:** F2, F4
@@ -187,7 +187,7 @@ head: ({ loaderData }) => ({ meta: [title, description, og:title, og:image, og:t
 
 ---
 
-## F9 — Quick view via route masking [TS-★ route masking]
+## F9: Quick view via route masking [TS-★ route masking]
 
 **Owns:** `src/components/product/QuickView*.tsx` (new files only), `src/hooks/useQuickView.ts`. Additive edits: catalog route components (F5) to render `<QuickViewDialog/>`, `ProductCard` `onQuickView` wiring, `router.tsx` (`routeMasks` if using the declarative approach)
 **Depends on:** F5, F6
@@ -218,7 +218,7 @@ head: ({ loaderData }) => ({ meta: [title, description, og:title, og:image, og:t
 
 ---
 
-## F10 — Checkout, order confirmation, account & orders
+## F10: Checkout, order confirmation, account & orders
 
 **Owns:** `src/routes/_shop/_authed/checkout.tsx`, `src/routes/_shop/_authed/checkout.success.$number.tsx`, `src/routes/_shop/_authed/account*.tsx`, `src/server/fns/orders.ts`, `src/lib/queries/orders.ts`, `src/components/checkout/**`, `src/components/account/**`
 **Depends on:** F3, F7, B7
@@ -254,7 +254,7 @@ Confirmation: animated check, order number (mono, copy button), email note, line
 
 ---
 
-## F11 — Compare, wishlist, recently viewed
+## F11: Compare, wishlist, recently viewed
 
 **Owns:** `src/lib/collections/{wishlist,compare,recently-viewed}.ts` (replace F4 stubs), `src/routes/_shop/compare.tsx`, `src/routes/_shop/wishlist.tsx`, `src/components/compare/**`, `src/components/wishlist/**`
 **Depends on:** F5, F6
@@ -271,7 +271,7 @@ Confirmation: animated check, order number (mono, copy button), email note, line
 
 ### Wishlist
 - Heart toggle on `ProductCard` and PDP (filled when saved, toast with undo).
-- `/wishlist` (`ssr: false` — purely local): grid of saved items with "Move to cart" and "Remove". Empty state.
+- `/wishlist` (`ssr: false` - purely local): grid of saved items with "Move to cart" and "Remove". Empty state.
 - Refresh prices: on mount, fetch `itemsQuery({ ids: wishlistIds })` and show "Price dropped" badges when current < saved snapshot.
 
 ### Recently viewed
@@ -284,7 +284,7 @@ Confirmation: animated check, order number (mono, copy button), email note, line
 
 ---
 
-## F12 — Home page
+## F12: Home page
 
 **Owns:** `src/routes/_shop/index.tsx`, `src/components/home/**`
 **Depends on:** F4, B3
@@ -292,7 +292,7 @@ Confirmation: animated check, order number (mono, copy button), email note, line
 ### Sections (see the `06-design-system.md` §5.1 wireframe)
 1. **Hero bento grid** (desktop 4×2 tiles; mobile stacked):
    - Large tile: featured product #1 (big image, name, price, "Shop now"). Its image has the `viewTransitionName` for the PDP morph.
-   - Medium tiles: a "Deals — up to N% off" collection tile (N = max `discount_percent` from `itemsQuery({ on_sale: true, sort: 'discount', page_size: 1 })`), a "New arrivals" tile, and one category tile (e.g. Audio) with a product image.
+   - Medium tiles: a "Deals - up to N% off" collection tile (N = max `discount_percent` from `itemsQuery({ on_sale: true, sort: 'discount', page_size: 1 })`), a "New arrivals" tile, and one category tile (e.g. Audio) with a product image.
    - Small tiles: category quick links with icons.
 2. **Shop by category**: horizontal list of top-level categories (icon or image + count) → `/c/$slug`.
 3. **Deals rail** (`on_sale`, sort `discount`), **New arrivals rail**, **Best sellers rail** (ranked numbers 1–8 overlaid).

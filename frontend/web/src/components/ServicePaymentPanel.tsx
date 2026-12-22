@@ -43,7 +43,7 @@ const payoutLabels: Record<string, string> = {
   none: 'not paid out yet',
   pending: 'transfer in progress',
   paid: 'paid',
-  failed: 'transfer failed — staff are retrying',
+  failed: 'transfer failed. Staff are retrying',
   reversed: 'transfer reversed',
 }
 

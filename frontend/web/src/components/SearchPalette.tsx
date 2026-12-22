@@ -27,6 +27,7 @@ export function SearchPalette() {
   const resultList = useRef<HTMLUListElement>(null)
   const pressedBackdrop = useRef(false)
   const navigate = useNavigate()
+  const [ready, setReady] = useState(false)
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [recent, setRecent] = useState<string[]>([])
@@ -83,6 +84,7 @@ export function SearchPalette() {
       }
     }
     document.addEventListener('keydown', shortcut)
+    setReady(true)
     return () => document.removeEventListener('keydown', shortcut)
   }, [])
   return (
@@ -90,6 +92,7 @@ export function SearchPalette() {
       <button
         type="button"
         aria-label="Search products"
+        disabled={!ready}
         className="header-search"
         onClick={(event) => {
           event.currentTarget.focus()

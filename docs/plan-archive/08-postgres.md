@@ -1,4 +1,4 @@
-# 08 — PG1: SQLite → Postgres (final phase)
+# 08: PG1: SQLite → Postgres (final phase)
 
 **Owns:** `backend/config/settings.py` (DB block), `backend/pyproject.toml`, `docker-compose.yml` (root, new), `backend/items/search.py` (new), migrations for search indexes, `.github/workflows/ci.yml` (DB service), `Makefile` (db targets)
 **Depends on:** Q4 (everything else done)
