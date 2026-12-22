@@ -22,12 +22,12 @@ function readRecent(): string[] {
 }
 
 export function SearchPalette() {
+  const trigger = useRef<HTMLButtonElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const resultList = useRef<HTMLUListElement>(null)
   const pressedBackdrop = useRef(false)
   const navigate = useNavigate()
-  const [ready, setReady] = useState(false)
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [recent, setRecent] = useState<string[]>([])
@@ -84,15 +84,19 @@ export function SearchPalette() {
       }
     }
     document.addEventListener('keydown', shortcut)
-    setReady(true)
-    return () => document.removeEventListener('keydown', shortcut)
+    const button = trigger.current
+    button?.setAttribute('data-shortcut-ready', 'true')
+    return () => {
+      document.removeEventListener('keydown', shortcut)
+      button?.removeAttribute('data-shortcut-ready')
+    }
   }, [])
   return (
     <>
       <button
         type="button"
         aria-label="Search products"
-        disabled={!ready}
+        ref={trigger}
         className="header-search"
         onClick={(event) => {
           event.currentTarget.focus()
