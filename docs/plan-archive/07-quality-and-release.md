@@ -1,4 +1,4 @@
-# 07 — Quality, Cutover & Stretch Tasks
+# 07: Quality, Cutover & Stretch Tasks
 
 ## 1. `make check` (must pass on every PR)
 
@@ -35,7 +35,7 @@ web:
 
 ---
 
-## Q1 — Playwright E2E suite
+## Q1: Playwright E2E suite
 
 **Owns:** `frontend/web/e2e/**`, `frontend/web/playwright.config.ts`
 **Depends on:** F5–F12
@@ -58,7 +58,7 @@ Acceptance: all specs green on Chromium and WebKit, run via `make e2e`, total ru
 
 ---
 
-## Q2 — Accessibility & performance pass
+## Q2: Accessibility & performance pass
 
 **Owns:** fixes anywhere (coordinate in PR description), `frontend/web/lighthouserc.json`
 **Depends on:** F5–F12
@@ -77,7 +77,7 @@ Acceptance: all specs green on Chromium and WebKit, run via `make e2e`, total ru
 
 ---
 
-## Q3 — SEO & server routes [TS-★ server routes]
+## Q3: SEO & server routes [TS-★ server routes]
 
 **Owns:** `src/routes/sitemap[.]xml.ts`, `src/routes/robots[.]txt.ts`, `src/lib/seo/**`, head additions in route files (additive)
 **Depends on:** F5, F6
@@ -93,7 +93,7 @@ Acceptance: sitemap validates, Rich Results Test passes for a PDP (manual), and 
 
 ---
 
-## Q4 — Cutover
+## Q4: Cutover
 
 **Owns:** `frontend/ecommerceReact/**` (deletion), root `README.md`, `.github/workflows/ci.yml`, `Makefile` cleanup
 **Depends on:** Q1, Q2
@@ -108,16 +108,16 @@ Acceptance: sitemap validates, Rich Results Test passes for a PDP (manual), and 
 
 ## Stretch tasks (only after Q4, and only if the user asks)
 
-### S1 — Admin dashboard [TS-★ Table + Virtual + `ssr: false`]
+### S1: Admin dashboard [TS-★ Table + Virtual + `ssr: false`]
 - Routes `/admin` (layout `beforeLoad` requires `user.is_staff`. This needs `is_staff` added to the `User` contract), `/admin/products`, `/admin/orders`.
-- `ssr: false` for the whole subtree (dashboard UI doesn't need SSR — a deliberate showcase of selective SSR).
+- `ssr: false` for the whole subtree (dashboard UI doesn't need SSR - a deliberate showcase of selective SSR).
 - Products table: TanStack Table (sorting, column filters, global filter, column visibility, row selection), TanStack Virtual for 1000+ rows (seed a `--bulk 1000` option generating variant items), inline edit of price/stock (PATCH `/api/items/<slug>/`) with optimistic updates, and bulk actions (activate/deactivate).
-- Orders table: status filter, row expansion with lines, "mark shipped" action (needs a staff endpoint `PATCH /api/orders/<number>/` — contract addition).
+- Orders table: status filter, row expansion with lines, "mark shipped" action (needs a staff endpoint `PATCH /api/orders/<number>/` - contract addition).
 - KPI header: revenue (sum of totals), orders count, average order value, top products (one aggregate staff endpoint `GET /api/admin/stats/`).
 
-### S2 — Stripe test-mode payments
+### S2: Stripe test-mode payments
 - Replace mock payment with a Stripe PaymentIntent: `POST /api/orders/` creates a pending order + PaymentIntent and returns `client_secret`; the frontend uses Stripe Elements; a webhook `POST /api/payments/stripe/webhook/` marks the order paid and decrements stock. Keep mock mode behind `PAYMENTS_PROVIDER=mock|stripe`.
 
-### S3 — Deployment
+### S3: Deployment
 - Options: Start on Cloudflare Workers / Netlify / a Node host; Django on Fly.io/Render with Postgres (after PG1); media on S3-compatible storage (`django-storages`). Django must only accept traffic from the Start server (private network or shared secret header `X-BFF-Secret` checked by middleware), because Django trusts `X-Forwarded-For` from it.
 - Production settings: `DEBUG=false`, `SECURE_*` headers, `COOKIE_SECURE=true`, HTTPS only, `collectstatic` with WhiteNoise for admin static.

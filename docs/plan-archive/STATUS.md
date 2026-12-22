@@ -6,8 +6,8 @@ Status reflects the local migration branch. 🟡 denotes a working implementatio
 
 | ID | Task | Depends on | Status |
 |---|---|---|---|
-| P0-1 | Backend restructure (move out of venv, uv, gitignore, Makefile) | — | ✅ Django relocated, uv lockfile, fresh SQLite migrations and seed source verified |
-| P0-2 | Scaffold `frontend/web` (TanStack Start + TS) | — | ✅ TanStack Start scaffold, health route, Node build and npm toolchain verified |
+| P0-1 | Backend restructure (move out of venv, uv, gitignore, Makefile) | N/A | ✅ Django relocated, uv lockfile, fresh SQLite migrations and seed source verified |
+| P0-2 | Scaffold `frontend/web` (TanStack Start + TS) | N/A | ✅ TanStack Start scaffold, health route, Node build and npm toolchain verified |
 | B1 | Core app, settings/env, deps, error envelope, pagination, OpenAPI schema | P0-1 | ✅ Settings, health, error handler, pagination and generated OpenAPI |
 | B2 | Catalog models (Category tree, Brand, Item, ItemImage) + seed | B1 | 🟡 Catalog model extensions, hierarchy, demo data and admin. Preserved existing migrations and internal field names. Seeded product specifications and model validation are in place. |
 | B3 | Catalog API (list/filter/sort/facets/detail/related/categories/brands) | B2 | 🟡 Public catalog, filters, facets, categories, brand and related endpoints. Staff catalog writes and contract regression tests are in place. |

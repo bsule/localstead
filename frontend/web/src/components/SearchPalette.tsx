@@ -22,6 +22,7 @@ function readRecent(): string[] {
 }
 
 export function SearchPalette() {
+  const trigger = useRef<HTMLButtonElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const resultList = useRef<HTMLUListElement>(null)
@@ -83,13 +84,19 @@ export function SearchPalette() {
       }
     }
     document.addEventListener('keydown', shortcut)
-    return () => document.removeEventListener('keydown', shortcut)
+    const button = trigger.current
+    button?.setAttribute('data-shortcut-ready', 'true')
+    return () => {
+      document.removeEventListener('keydown', shortcut)
+      button?.removeAttribute('data-shortcut-ready')
+    }
   }, [])
   return (
     <>
       <button
         type="button"
         aria-label="Search products"
+        ref={trigger}
         className="header-search"
         onClick={(event) => {
           event.currentTarget.focus()

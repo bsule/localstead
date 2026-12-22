@@ -1,4 +1,4 @@
-# TanStack Start Migration — Master Plan
+# TanStack Start Migration: Master Plan
 
 This folder is the **single source of truth** for rebuilding the storefront on **TanStack Start** while keeping (and upgrading) the **Django REST** backend. Multiple agents will work in parallel; this file tells you how to coordinate.
 
@@ -43,7 +43,7 @@ This folder is the **single source of truth** for rebuilding the storefront on *
 
 ---
 
-## 2. Decisions already made (defaults — change here before kickoff if you disagree)
+## 2. Decisions already made (defaults: change here before kickoff if you disagree)
 
 | Topic | Decision |
 |---|---|
@@ -133,7 +133,7 @@ PHASE 5  ── PG1 Postgres + full-text search
 7. **Verify library APIs against installed versions.** TanStack moves fast. The plan uses names from the docs as of Dec 2026 (e.g. `createServerFn().validator()`, `createMiddleware({ type: 'function' })`, `queryClient.query()` in loaders). If the installed version differs (e.g. `.inputValidator`), follow the installed types and leave a one-line note in your PR.
 8. **Definition of Done (every task):**
    - Acceptance criteria in the task all pass.
-   - `make check` passes (backend + frontend lint/typecheck/tests/build — see `07-quality-and-release.md` §1).
+   - `make check` passes (backend + frontend lint/typecheck/tests/build - see `07-quality-and-release.md` §1).
    - New backend endpoints have pytest tests; new frontend logic has Vitest tests where specified.
    - UI tasks: screenshots in the PR for **desktop + mobile (390px)** × **light + dark**.
    - No `console.log`, no `any` without a `// reason:` comment, no TODOs without a task ID.

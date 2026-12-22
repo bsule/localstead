@@ -62,7 +62,7 @@ export const requestBooking = createServerFn({ method: 'POST' })
           : errorCode(result.error),
       message:
         result.response.status === 409
-          ? 'That time is no longer available. Choose another time — your notes are kept.'
+          ? 'That time is no longer available. Choose another time. Your notes are kept.'
           : errorMessage(
               result.error,
               'The request could not be sent. Check your sign-in and try again.',
@@ -193,7 +193,7 @@ export const bookingAction = createServerFn({ method: 'POST' })
     if (result.data) return null
     const code = errorCode(result.error)
     if (code === 'stale_version' || code === 'invalid_state')
-      return 'This appointment changed. The latest details are shown — check them and try again.'
+      return 'This appointment changed. The latest details are shown. Check them and try again.'
     return errorMessage(
       result.error,
       'That action is no longer available. Check the latest appointment details.',

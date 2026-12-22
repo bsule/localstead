@@ -1,4 +1,4 @@
-# 01 — Architecture
+# 01: Architecture
 
 Localstead is one TanStack Start app in front of one Django REST Framework API.
 It serves two products: the Localstead services marketplace under `/services`

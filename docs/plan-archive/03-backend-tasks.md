@@ -1,19 +1,19 @@
-# 03 — Backend Tasks
+# 03: Backend Tasks
 
 Every endpoint shape referenced here is defined in `02-api-contract.md`. Each task ends with: tests passing, `uv run python manage.py spectacular --file schema.yml --validate` clean, `schema.yml` committed.
 
 ---
 
-## P0-1 — Backend restructure
+## P0-1: Backend restructure
 
 **Owns:** `backend/**`, root `Makefile`, root `.gitignore`, `.editorconfig`
-**Depends on:** —
+**Depends on:** None
 **Why:** The Django project lives inside a committed Windows virtualenv (`backend/myenv/`, with `Lib/site-packages`, `.pyc` files and `db.sqlite3` all in git). The secret key is hardcoded.
 
 ### Steps
 1. `git mv backend/myenv/ecommerceDjango/* backend/` (manage.py, apps, project package, media).
 2. Rename project package `ecommerceDjango` → `config` (update `manage.py`, `wsgi.py`, `asgi.py`, `ROOT_URLCONF`, `WSGI_APPLICATION`, `DJANGO_SETTINGS_MODULE`).
-3. Copy the current product images to `backend/seed_media/items/` (the 16 files referenced by `items_items.image` in the current DB — get the list with `sqlite3 db.sqlite3 "select id, image from items_items"`). Rename them to `<slug>.<ext>` per the table in B2. Leave the rest of `media/` alone (it becomes gitignored).
+3. Copy the current product images to `backend/seed_media/items/` (the 16 files referenced by `items_items.image` in the current DB - get the list with `sqlite3 db.sqlite3 "select id, image from items_items"`). Rename them to `<slug>.<ext>` per the table in B2. Leave the rest of `media/` alone (it becomes gitignored).
 4. **Before deleting the DB**, export current data for reference: `sqlite3 backend/myenv/ecommerceDjango/db.sqlite3 ".mode json" "select * from items_items" > docs/plan/reference/items_v1.json` (B2 uses it to write the fixture).
 5. `git rm -r --cached backend/myenv` and delete the rest of the venv directory from disk (`Lib/`, `Scripts/`, `pyvenv.cfg` etc.). Ask the user before deleting anything that isn't the venv or project files.
 6. Remove from git: `db.sqlite3`, all `__pycache__/`, `media/`.
@@ -31,7 +31,7 @@ Every endpoint shape referenced here is defined in `02-api-contract.md`. Each ta
 
 ---
 
-## B1 — Core app, settings, error envelope, pagination, OpenAPI
+## B1: Core app, settings, error envelope, pagination, OpenAPI
 
 **Owns:** `backend/config/**`, `backend/core/**`, `backend/conftest.py`, `backend/pyproject.toml` (deps), `backend/.env.example`
 **Depends on:** P0-1
@@ -63,17 +63,17 @@ Every endpoint shape referenced here is defined in `02-api-contract.md`. Each ta
    - `SIMPLE_JWT`: access 60 min, refresh 30 days, `ROTATE_REFRESH_TOKENS=False`, `BLACKLIST_AFTER_ROTATION=False`, `UPDATE_LAST_LOGIN=True`.
    - `SPECTACULAR_SETTINGS`: title "Ecom API", version "2.0.0", `COMPONENT_SPLIT_REQUEST=True`, `SERVE_INCLUDE_SCHEMA=False`, enum name overrides for sort enums if collisions appear.
    - Tests: `DEFAULT_THROTTLE_RATES` effectively disabled when `TESTING` (override in `conftest.py` via `settings` fixture).
-2. **`core/pagination.py`** — `PageNumberPagination` with `page_size_query_param="page_size"`, `max_page_size=48`; response adds `page`, `page_size`, `total_pages`. Provide `get_paginated_response_schema` so spectacular documents it.
-3. **`core/exceptions.py`** — `exception_handler(exc, context)` wraps DRF's handler into the error envelope:
+2. **`core/pagination.py`** - `PageNumberPagination` with `page_size_query_param="page_size"`, `max_page_size=48`; response adds `page`, `page_size`, `total_pages`. Provide `get_paginated_response_schema` so spectacular documents it.
+3. **`core/exceptions.py`** - `exception_handler(exc, context)` wraps DRF's handler into the error envelope:
    - `ValidationError` → `validation_error` with `fields` (flatten `non_field_errors` into `message`).
-   - `NotAuthenticated`/`AuthenticationFailed`/`InvalidToken` → `not_authenticated` (or `token_invalid` for refresh endpoint — B5 raises a custom exception).
+   - `NotAuthenticated`/`AuthenticationFailed`/`InvalidToken` → `not_authenticated` (or `token_invalid` for refresh endpoint - B5 raises a custom exception).
    - `PermissionDenied` → `permission_denied`; `NotFound`/`Http404` → `not_found`; `Throttled` → `throttled` + `retry_after`.
    - `core.exceptions.ApiException(code, message, status, details=None)` base class for domain errors (`ItemNotFound`, `InsufficientStock`, `CartEmpty`, `CardDeclined`, `AlreadyReviewed`).
    - Unhandled exceptions → `500 server_error` when `DEBUG=False` (let Django debug page show when `DEBUG=True`).
-4. **`core/money.py`** — `to_cents`, `quantize(Decimal)` (2 dp, ROUND_HALF_UP).
-5. **`core/media.py`** — `absolute_media_url(field_file) -> str | None` using `MEDIA_PUBLIC_URL` (don't depend on `request`).
-6. **`core/views.py`** — `health` view (`AllowAny`, `{"status":"ok"}`).
-7. **`config/urls.py`** — pre-wire everything so other tasks never edit it:
+4. **`core/money.py`** - `to_cents`, `quantize(Decimal)` (2 dp, ROUND_HALF_UP).
+5. **`core/media.py`** - `absolute_media_url(field_file) -> str | None` using `MEDIA_PUBLIC_URL` (don't depend on `request`).
+6. **`core/views.py`** - `health` view (`AllowAny`, `{"status":"ok"}`).
+7. **`config/urls.py`** - pre-wire everything so other tasks never edit it:
    ```python
    urlpatterns = [
      path("admin/", admin.site.urls),
@@ -89,7 +89,7 @@ Every endpoint shape referenced here is defined in `02-api-contract.md`. Each ta
      path("api/orders/", include("orders.urls")),
    ] + static(MEDIA_URL, document_root=MEDIA_ROOT) if DEBUG
    ```
-   Create empty `urlpatterns = []` stub modules for any not yet implemented. For nested review routes, `items/urls.py` must `include("reviews.urls_nested")` under `<slug:slug>/reviews/` — B1 adds that include line with an empty stub so B3/B4 don't collide.
+   Create empty `urlpatterns = []` stub modules for any not yet implemented. For nested review routes, `items/urls.py` must `include("reviews.urls_nested")` under `<slug:slug>/reviews/` - B1 adds that include line with an empty stub so B3/B4 don't collide.
 8. **Testing setup:** `pytest.ini`/pyproject config (`DJANGO_SETTINGS_MODULE=config.settings`), `conftest.py` with fixtures `api_client`, `user`, `auth_client(user)` (forces JWT auth), `staff_client`.
 9. Makefile: `schema` target → `uv run python manage.py spectacular --file schema.yml --validate`.
 
@@ -101,7 +101,7 @@ Every endpoint shape referenced here is defined in `02-api-contract.md`. Each ta
 
 ---
 
-## B2 — Catalog models + seed
+## B2: Catalog models + seed
 
 **Owns:** `backend/items/models.py`, `backend/items/admin.py`, `backend/items/migrations/**`, `backend/items/fixtures/**`, `backend/items/management/**`, `backend/seed_media/**`, `backend/items/tests/test_models.py`, `backend/items/tests/test_seed.py`. Also `backend/cart/migrations/**` (regeneration only).
 **Depends on:** B1
@@ -166,7 +166,7 @@ There is no production data. **Reset migrations** for `items` and `cart` (delete
 - `ItemAdmin`: `list_display = (thumbnail, name, brand, category, price, compare_at_price, stock, is_active, is_featured, rating_avg, sales_count)`, `list_filter = (category, brand, is_active, is_featured)`, `search_fields = (name, slug, brand__name)`, `prepopulated_fields = {"slug": ("name",)}`, `list_editable = (price, stock, is_active, is_featured)`, `ItemImageInline`, readonly `rating_avg, review_count, sales_count, created_at`.
 - `CategoryAdmin` with parent, position (list_editable). `BrandAdmin`.
 
-### Seed data — `items/fixtures/catalog.json` + `manage.py seed`
+### Seed data: `items/fixtures/catalog.json` + `manage.py seed`
 Hand-author the fixture from `docs/plan/reference/items_v1.json` (exported in P0-1). Keep each item's existing name, price, description and image. Add brand, category, slug, short_description, 4–8 specs, stock and flags.
 
 Category tree (position order):
@@ -180,22 +180,22 @@ Category tree (position order):
 Items (old id → new data):
 | old id | name | slug | brand | category | compare_at | flags |
 |---|---|---|---|---|---|---|
-| 1 | Nintendo Switch | nintendo-switch | Nintendo | gaming | — | best-seller |
+| 1 | Nintendo Switch | nintendo-switch | Nintendo | gaming | N/A | best-seller |
 | 2 | Xbox One → **rename "Xbox Series S"** (description says Series S) | xbox-series-s | Microsoft | gaming | 299.99 | sale |
 | 4 | iPhone 15 | iphone-15 | Apple | phones | 999.99 | sale, new, featured, best-seller |
 | 5 | iPad Air | ipad-air | Apple | tablets | 449.99 | sale, new |
-| 6 | Samsung Galaxy A15 | samsung-galaxy-a15 | Samsung | phones | — | |
+| 6 | Samsung Galaxy A15 | samsung-galaxy-a15 | Samsung | phones | N/A | |
 | 7 | Samsung Galaxy S23 FE | samsung-galaxy-s23-fe | Samsung | phones | 599.99 | sale |
-| 8 | MacBook Air 13-inch | macbook-air-13 | Apple | laptops | — | new, featured, best-seller |
-| 9 | Motorola One Ace | motorola-one-ace | Motorola | phones | — | |
-| 10 | HP Envy 14" | hp-envy-14 | HP | laptops | — | new |
-| 11 | AirPods Max - Space Gray | airpods-max-space-gray | Apple | audio | — | featured |
-| 12 | LG C3 Series OLED | lg-c3-oled | LG | tv | — | featured |
+| 8 | MacBook Air 13-inch | macbook-air-13 | Apple | laptops | N/A | new, featured, best-seller |
+| 9 | Motorola One Ace | motorola-one-ace | Motorola | phones | N/A | |
+| 10 | HP Envy 14" | hp-envy-14 | HP | laptops | N/A | new |
+| 11 | AirPods Max - Space Gray | airpods-max-space-gray | Apple | audio | N/A | featured |
+| 12 | LG C3 Series OLED | lg-c3-oled | LG | tv | N/A | featured |
 | 13 | Microsoft Surface Pro | microsoft-surface-pro | Microsoft | laptops | 1099.99 | sale, best-seller |
 | 14 | Apple Watch Series 10 | apple-watch-series-10 | Apple | wearables | 429.99 | sale, new, best-seller |
-| 15 | Apple AirPods 4 | apple-airpods-4 | Apple | audio | — | new, best-seller |
+| 15 | Apple AirPods 4 | apple-airpods-4 | Apple | audio | N/A | new, best-seller |
 | 16 | Razer Huntsman TKL | razer-huntsman-tkl | Razer | keyboards-mice | 219.99 | sale, new |
-| 17 | Basilisk V3 Gaming Mouse | razer-basilisk-v3 | Razer | keyboards-mice | — | new, best-seller |
+| 17 | Basilisk V3 Gaming Mouse | razer-basilisk-v3 | Razer | keyboards-mice | N/A | new, best-seller |
 
 (These come from the old hardcoded pages: Savings = sale; New & Trending = new; Best Sellers = high `sales_count`.)
 - "new" → `created_at` within last 30 days at seed time; others 90–400 days ago.
@@ -209,7 +209,7 @@ Items (old id → new data):
 2. Copy `seed_media/**` → `MEDIA_ROOT` (skip existing).
 3. Load categories/brands/items from fixture (idempotent by slug).
 4. Create dev users (only if `DEBUG`): `admin` / `admin12345!` (superuser), `demo` / `demo12345!`, plus 12 reviewer users `reviewer01..12`.
-5. Call `reviews.services.seed_reviews(seed=42)` **if** the reviews app is implemented (guarded `try/except ImportError` or feature check) — B4 implements it.
+5. Call `reviews.services.seed_reviews(seed=42)` **if** the reviews app is implemented (guarded `try/except ImportError` or feature check) - B4 implements it.
 6. Call `orders.services.seed_orders(seed=42)` the same way (B7 implements it: 2 historical orders for `demo`).
 7. Print a summary.
 
@@ -220,14 +220,14 @@ Items (old id → new data):
 
 ---
 
-## B3 — Catalog API
+## B3: Catalog API
 
 **Owns:** `backend/items/{serializers,filters,views,urls,urls_categories,urls_brands,services}.py`, `backend/items/tests/test_api_*.py`
 **Depends on:** B2
 
 ### Steps
 1. **Serializers:** `BrandRefSerializer`, `CategoryRefSerializer`, `ItemSummarySerializer`, `ItemDetailSerializer`, `CategoryTreeSerializer` (recursive), `CategoryDetailSerializer`, `BrandSerializer`, `FacetsSerializer` (for schema). Image URLs via `core.media.absolute_media_url`.
-2. **`filters.py` — `ItemFilter(django_filters.FilterSet)`** implementing every param in the contract. Comma-separated lists via `BaseInFilter`/custom `CharFilter` method. `category` filter uses `descendant_ids`. `sort` via `OrderingFilter`-like custom method mapping enum → order_by (validate enum → 400). `discount` sort annotates `discount_pct = (compare_at_price - price) / compare_at_price` with `Coalesce(..., 0)`.
+2. **`filters.py` - `ItemFilter(django_filters.FilterSet)`** implementing every param in the contract. Comma-separated lists via `BaseInFilter`/custom `CharFilter` method. `category` filter uses `descendant_ids`. `sort` via `OrderingFilter`-like custom method mapping enum → order_by (validate enum → 400). `discount` sort annotates `discount_pct = (compare_at_price - price) / compare_at_price` with `Coalesce(..., 0)`.
 3. **Querysets** use `select_related("brand", "category")` (+ `prefetch_related("images")` for detail). Must be ≤ 3 queries for the list (count + page + nothing N+1). Add a test with `django_assert_max_num_queries`.
 4. **Facets service** (`services.compute_facets(params) -> dict`): for each facet, apply all filters except its own (re-instantiate the FilterSet with that param removed), then `values("brand__slug","brand__name").annotate(count=Count("id"))`, etc. Price min/max computed without `min_price/max_price`.
 5. **Views** (all `AllowAny`, `.active()` items):
@@ -256,7 +256,7 @@ All contract §3 endpoints match the documented JSON exactly (snapshot-style ass
 
 ---
 
-## B4 — Reviews
+## B4: Reviews
 
 **Owns:** `backend/reviews/**`
 **Depends on:** B2 (can start in parallel with B3; nested URLs via the stub include B1 created)
@@ -275,11 +275,11 @@ class Review(models.Model):
         constraints = [UniqueConstraint(fields=["item", "user"], name="one_review_per_user_item")]
 ```
 ### Services (`reviews/services.py`)
-- `recompute_item_rating(item_id)` — aggregate Avg/Count, quantize to 2 dp, `Item.objects.filter(id=…).update(...)`.
-- `create_review(user, item, data)` — in `transaction.atomic()`; IntegrityError → `AlreadyReviewed`; then recompute.
-- `delete_review(review)` — atomic + recompute.
-- `is_verified_purchase(user_id, item_id)` — checks `orders.OrderLine` existence **if orders app has models** (guard with `apps.is_installed` + try/except LookupError until B7 lands).
-- `seed_reviews(seed: int)` — deterministic: for each item, 3–8 reviews from `reviewer01..12` with ratings sampled so the average lands near the item's v1 `review_avg` (from fixture field `seed_rating`), realistic short titles/bodies from a small phrase bank; then recompute all.
+- `recompute_item_rating(item_id)` - aggregate Avg/Count, quantize to 2 dp, `Item.objects.filter(id=…).update(...)`.
+- `create_review(user, item, data)` - in `transaction.atomic()`; IntegrityError → `AlreadyReviewed`; then recompute.
+- `delete_review(review)` - atomic + recompute.
+- `is_verified_purchase(user_id, item_id)` - checks `orders.OrderLine` existence **if orders app has models** (guard with `apps.is_installed` + try/except LookupError until B7 lands).
+- `seed_reviews(seed: int)` - deterministic: for each item, 3–8 reviews from `reviewer01..12` with ratings sampled so the average lands near the item's v1 `review_avg` (from fixture field `seed_rating`), realistic short titles/bodies from a small phrase bank; then recompute all.
 
 ### API
 - `reviews/urls_nested.py` (mounted under `/api/items/<slug>/reviews/`): `""` → list/create; `"summary/"` → summary.
@@ -296,18 +296,18 @@ Contract §4 matches. After `make seed`, every item has 3–8 reviews and non-ze
 
 ---
 
-## B5 — Auth / users
+## B5: Auth / users
 
 **Owns:** `backend/users/**`
 **Depends on:** B1
 
 ### Steps
 1. `RegisterSerializer` (contract validation rules; case-insensitive uniqueness via `iexact`; run `validate_password`). Response `{ "user": … }`.
-2. `LoginView` — subclass `TokenObtainPairView` with a serializer that authenticates case-insensitively (look up `User` by `username__iexact`, then authenticate with the real username) and adds `user` to the response. Throttle scope `auth`. Wrong credentials → 401 `not_authenticated` "Invalid username or password."
-3. `RefreshView` — `TokenRefreshView`; map `InvalidToken`/`TokenError` → 401 `token_invalid`.
-4. `LogoutView` — requires auth; blacklist; idempotent 204.
-5. `MeView` — `RetrieveUpdateAPIView` (`first_name`, `last_name`, `email` writable; email uniqueness check).
-6. `ChangePasswordView` — validates current, runs validators, `set_password`, 204. (Existing refresh tokens are not revoked — note in code; acceptable.)
+2. `LoginView` - subclass `TokenObtainPairView` with a serializer that authenticates case-insensitively (look up `User` by `username__iexact`, then authenticate with the real username) and adds `user` to the response. Throttle scope `auth`. Wrong credentials → 401 `not_authenticated` "Invalid username or password."
+3. `RefreshView` - `TokenRefreshView`; map `InvalidToken`/`TokenError` → 401 `token_invalid`.
+4. `LogoutView` - requires auth; blacklist; idempotent 204.
+5. `MeView` - `RetrieveUpdateAPIView` (`first_name`, `last_name`, `email` writable; email uniqueness check).
+6. `ChangePasswordView` - validates current, runs validators, `set_password`, 204. (Existing refresh tokens are not revoked - note in code; acceptable.)
 7. URLs: `register/`, `login/`, `token/refresh/`, `logout/`, `me/`, `me/password/`. Remove old `user/`.
 
 ### Tests
@@ -318,7 +318,7 @@ Contract §2 matches; login response includes `user`.
 
 ---
 
-## B6 — Cart v2
+## B6: Cart v2
 
 **Owns:** `backend/cart/**`
 **Depends on:** B2 (and B5 for merge auth tests)
@@ -340,7 +340,7 @@ class CartLine(models.Model):          # was CartItem
         ordering = ["added_at", "id"]
         constraints = [UniqueConstraint(fields=["cart", "item"], name="unique_cart_item")]
 ```
-### Services (`cart/services.py`) — all money math here
+### Services (`cart/services.py`): all money math here
 - `resolve_cart(request, create: bool) -> Cart | None` per contract §5 identity rules (`X-Cart-Token` parsed as UUID; malformed → treated as absent).
 - `add_line(cart, item_id, qty)`, `set_quantity(cart, item_id, qty)`, `remove_line(cart, item_id)`, `clear(cart)`, `merge(guest_token, user_cart)`.
 - Stock enforcement raises `InsufficientStock(item_id, available)`.
@@ -359,7 +359,7 @@ Contract §5 matches. Old `/add/` & `/remove/` removed.
 
 ---
 
-## B7 — Orders & checkout
+## B7: Orders & checkout
 
 **Owns:** `backend/orders/**`
 **Depends on:** B6, B5
@@ -390,8 +390,8 @@ class OrderLine(models.Model):
 ```
 ### Services
 - `quote(cart) -> Quote` (settings-driven rules; `CartEmpty` if no lines).
-- `mock_charge(payment) -> (brand, last4)` — Luhn, expiry (end of month), cvc; `4000000000000002` → `CardDeclined`.
-- `place_order(user, payload, idempotency_key) -> (order, created: bool)` — exactly the atomic sequence in contract §6. Re-check stock with `select_for_update()` on items. Lines snapshot name/slug/image path/price.
+- `mock_charge(payment) -> (brand, last4)` - Luhn, expiry (end of month), cvc; `4000000000000002` → `CardDeclined`.
+- `place_order(user, payload, idempotency_key) -> (order, created: bool)` - exactly the atomic sequence in contract §6. Re-check stock with `select_for_update()` on items. Lines snapshot name/slug/image path/price.
 - `generate_order_number()` with retry on collision.
 
 ### Views/URLs
@@ -403,7 +403,7 @@ class OrderLine(models.Model):
 ### Tests
 Quote rules (under/over threshold, tax rounding); place order happy path (stock decremented, sales_count incremented, cart cleared, totals correct); declined card leaves everything untouched; insufficient stock rollback; idempotent retry returns same order with 200; other user's order → 404; empty cart → 400. Concurrency test optional (SQLite limits).
 
-After B7 merges, B4's `is_verified_purchase` starts returning true for purchased items — add one integration test in `orders/tests` that covers it.
+After B7 merges, B4's `is_verified_purchase` starts returning true for purchased items - add one integration test in `orders/tests` that covers it.
 
 ### Acceptance
 Contract §6 matches. `orders.services.seed_orders(seed)` exists. When B2's `seed` command calls it, it creates 2 historical orders for `demo` (only when DEBUG is on).

@@ -1,4 +1,4 @@
-# 06 — Design System & Page Designs
+# 06: Design System & Page Designs
 
 Sections 1–6 cover the Ecom electronics store. Section 7 covers the Localstead
 marketplace, which has its own palette and components.
@@ -25,7 +25,7 @@ Principles:
   /* Neutrals (light) */
   --color-bg:        oklch(0.985 0 0);     /* page */
   --color-surface:   oklch(1 0 0);         /* cards, popovers */
-  --color-stage:     oklch(0.965 0.003 250); /* product image stage — ALWAYS light, also in dark mode */
+  --color-stage:     oklch(0.965 0.003 250); /* product image stage - ALWAYS light, also in dark mode */
   --color-muted:     oklch(0.955 0 0);
   --color-border:    oklch(0.91 0 0);
   --color-fg:        oklch(0.18 0 0);
@@ -112,11 +112,11 @@ Map shadcn's CSS variables (`--background`, `--foreground`, `--primary`, `--ring
 | Pagination | VT types `paginate-forward`/`paginate-back` on `catalog-grid`: old slides -24px and fades, new slides in from +24px | 280ms |
 | Default route change | VT crossfade root | 180ms |
 | Cart badge bump | CSS keyframe `scale 1 → 1.25 → 1` when count increases | 300ms |
-| Add to cart button | Label swaps to "Added ✓" for 1.2s (`aria-live="polite"`) | — |
+| Add to cart button | Label swaps to "Added ✓" for 1.2s (`aria-live="polite"`) | N/A |
 | Drawer / dialog | Radix data-state animations | 250–300ms |
 | Free-shipping bar | width transition | 400ms `--ease-out` |
 | Hover image zoom | transform scale | 350ms `--ease-out` |
-| Reduced motion | All of the above → instant / opacity only | — |
+| Reduced motion | All of the above → instant / opacity only | N/A |
 
 ## 5. Page wireframes
 
@@ -129,7 +129,7 @@ Map shadcn's CSS variables (`--background`, `--foreground`, `--primary`, `--ring
 │ │ MacBook Air 13"               │ Up to 18% off │ 8 new things  │                                                │
 │ │ $999.99   [Shop now]          │  [img]        │  [img]        │                                                │
 │ │          [big product image]  ├───────────────┴───────────────┤                                                │
-│ │                               │ AUDIO — Hear everything [img] │                                                │
+│ │                               │ AUDIO - Hear everything [img] │                                                │
 │ └───────────────────────────────┴───────────────────────────────┘                                                │
 │ Shop by category   (💻 Laptops 3) (📱 Phones 4) (⌚ Wearables 1) (📺 TVs 1) (🎮 Gaming 2) (🎧 Audio 2) (⌨ Accessories 2) │
 │ Deals ─────────────────────────────────────────────── See all →   [card][card][card][card] ‹ ›                   │
@@ -178,7 +178,7 @@ Display ........ 6.1" Super Retina XDR
 Chip ........... A16 Bionic
 ───────────────────────────────────────────────────────────────────────
 Reviews   4.7 ★★★★★  5 ████████ 4 / 4 ███ 2 / …     [Write a review]
-  ★★★★★ Great phone — Demo U. · Verified purchase · Dec 1
+  ★★★★★ Great phone - Demo U. · Verified purchase · Dec 1
   ...                                        ‹ 1 2 ›
 ───────────────────────────────────────────────────────────────────────
 You may also like  [card][card][card][card]
