@@ -23,6 +23,7 @@ const publicPages = [
   '/services/signup',
   '/services/jobs',
   '/services/forgot-password',
+  '/services/verify-email',
   '/services/reset-password?uid=x&token=y',
 ]
 const staffPages = [

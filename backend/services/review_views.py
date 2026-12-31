@@ -6,6 +6,9 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from users.email_verification import require_verified_email
+
+from .abuse_observation import require_submission_access
 from .booking_views import Conflict
 from .models import Booking, ServiceReview, ServiceReviewReport
 from .views import PublicListingView
@@ -26,6 +29,8 @@ class VerifyReviewView(APIView):
     @extend_schema(request=ReviewDetails, responses=ReviewDetails)
     @transaction.atomic
     def put(self, request, pk):
+        require_submission_access(request.user)
+        require_verified_email(request.user)
         booking = get_object_or_404(
             Booking.objects.select_for_update(), pk=pk, customer=request.user
         )

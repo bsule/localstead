@@ -14,6 +14,7 @@ import {
 const credentials = z.object({
   username: z.string().trim().min(1).max(150),
   password: z.string().min(1),
+  challenge_token: z.string().max(2048).optional(),
 })
 const registration = credentials.extend({
   email: z.email(),
@@ -48,8 +49,13 @@ export const signIn = createServerFn({ method: 'POST' })
     const result = await authenticatedClient().POST('/api/users/login/', {
       body: data,
     })
-    if (!result.data)
-      return { error: errorMessage(result.error, 'Sign in failed.') }
+    if (!result.data) {
+      const error = apiError(result.response, result.error, 'Sign in failed.')
+      return {
+        error: error.message,
+        challengeRequired: error.code === 'robot_check_required',
+      }
+    }
     rememberSession(result.data)
     await mergeGuestCart(result.data.access)
     return { user: result.data.user }

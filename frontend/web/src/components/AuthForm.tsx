@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   ClientOnly,
@@ -6,6 +7,8 @@ import {
   useRouter,
 } from '@tanstack/react-router'
 import { signIn, signUp } from '@/lib/commerce'
+
+import { RobotCheck } from '@/components/RobotCheck'
 
 export function AuthForm({
   signup,
@@ -17,12 +20,19 @@ export function AuthForm({
   const router = useRouter()
   const navigate = useNavigate()
   const client = useQueryClient()
+  const [challengeRequired, setChallengeRequired] = useState(false)
+  const [challengeReady, setChallengeReady] = useState(false)
+  const challengeActive =
+    Boolean(import.meta.env.VITE_TURNSTILE_SITE_KEY) &&
+    (signup || challengeRequired)
+  const [challengeAttempt, setChallengeAttempt] = useState(0)
   const mutation = useMutation({
     mutationFn: (data: FormData) => {
       const value = (field: string) => String(data.get(field) ?? '')
       const credentials = {
         username: value('username'),
         password: value('password'),
+        challenge_token: value('cf-turnstile-response') || undefined,
       }
       return signup
         ? signUp({
@@ -36,8 +46,19 @@ export function AuthForm({
           })
         : signIn({ data: credentials })
     },
+    onSettled: () => {
+      if (challengeActive) {
+        setChallengeReady(false)
+        setChallengeAttempt((attempt) => attempt + 1)
+      }
+    },
     onSuccess: async (result) => {
-      if (!result.user) return
+      if (!result.user) {
+        if ('challengeRequired' in result && result.challengeRequired) {
+          setChallengeRequired(true)
+        }
+        return
+      }
       await client.resetQueries({ queryKey: ['cart'] })
       await router.invalidate()
       if (destination) await navigate({ href: destination })
@@ -111,10 +132,19 @@ export function AuthForm({
                 {mutation.data?.error ?? 'Please check the form and try again.'}
               </p>
             )}
+            {(signup || challengeRequired) && (
+              <RobotCheck
+                attempt={challengeAttempt}
+                action={signup ? 'signup' : 'login'}
+                onReadyChange={setChallengeReady}
+              />
+            )}
             <button
               type="submit"
               className="button"
-              disabled={mutation.isPending}
+              disabled={
+                mutation.isPending || (challengeActive && !challengeReady)
+              }
             >
               {signup ? 'Create account' : 'Sign in'}
             </button>

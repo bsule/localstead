@@ -81,3 +81,82 @@ def test_sign_in_rate_limit_returns_retry_after():
     assert response.status_code == 429
     assert int(response["Retry-After"]) > 0
     assert response.json()["code"] == "throttled"
+
+
+def test_email_verification_link_is_single_use(settings, mailoutbox):
+    from urllib.parse import parse_qs, urlsplit
+
+    from django.contrib.auth import get_user_model
+
+    from .models import EmailVerification
+
+    user = get_user_model().objects.create_user(username="verify", email="verify@example.com")
+    client = APIClient()
+    client.force_authenticate(user)
+    assert client.post("/api/users/verify-email/").status_code == 204
+    assert client.post("/api/users/verify-email/").status_code == 204
+    assert len(mailoutbox) == 1
+    link = next(line for line in mailoutbox[0].body.splitlines() if line.startswith("http"))
+    token = parse_qs(urlsplit(link).query)["token"][0]
+    anonymous = APIClient()
+    endpoint = "/api/users/verify-email/confirm/"
+    assert anonymous.post(endpoint, {"token": token}).status_code == 204
+    assert EmailVerification.objects.get(user=user).verified_email == user.email
+    assert anonymous.post(endpoint, {"token": token}).status_code == 400
+
+
+def test_signup_requires_robot_token_when_enabled(settings):
+    settings.TURNSTILE_SECRET_KEY = "configured"
+    client = APIClient()
+    response = client.post("/api/users/register/", REGISTRATION, format="json")
+    assert response.status_code == 400
+    assert "robot check" in response.json()["message"]
+
+
+@pytest.mark.parametrize(
+    "hostname, action, expected",
+    [
+        ("localhost", "signup", 201),
+        ("untrusted.example", "signup", 400),
+        ("localhost", "login", 400),
+    ],
+)
+def test_signup_checks_robot_token_context(settings, monkeypatch, hostname, action, expected):
+    import io
+    import json
+
+    settings.TURNSTILE_SECRET_KEY = "configured"
+    settings.TURNSTILE_HOSTNAMES = ["localhost"]
+    response = json.dumps({"success": True, "hostname": hostname, "action": action})
+    monkeypatch.setattr(
+        "users.robot_check.urlopen", lambda *args, **kwargs: io.BytesIO(response.encode())
+    )
+    result = APIClient().post(
+        "/api/users/register/", {**REGISTRATION, "challenge_token": "placeholder"}, format="json"
+    )
+    assert result.status_code == expected
+
+
+def test_login_steps_up_after_failed_attempts(django_user_model, settings, monkeypatch):
+    import io
+
+    settings.TURNSTILE_SECRET_KEY = "configured"
+    settings.TURNSTILE_LOGIN_FAILURE_LIMIT = 2
+    settings.TURNSTILE_HOSTNAMES = ["localhost"]
+    django_user_model.objects.create_user(username="step-up", password=PASSWORD)
+    client = APIClient()
+    url = "/api/users/login/"
+    for _ in range(2):
+        assert client.post(url, {"username": "step-up", "password": "wrong"}).status_code == 401
+    login = {"username": "step-up", "password": PASSWORD}
+    result = client.post(url, login)
+    assert result.status_code == 400
+    assert result.json()["code"] == "robot_check_required"
+    monkeypatch.setattr(
+        "users.robot_check.urlopen",
+        lambda *args, **kwargs: io.BytesIO(
+            b'{"success": true, "hostname": "localhost", "action": "login"}'
+        ),
+    )
+    assert client.post(url, {**login, "challenge_token": "placeholder"}).status_code == 200
+    assert client.post(url, login).status_code == 200

@@ -43,6 +43,7 @@ import { Route as ServicesLoginRouteImport } from './routes/services/login'
 import { Route as ServicesResetPasswordRouteImport } from './routes/services/reset-password'
 import { Route as ServicesSignupRouteImport } from './routes/services/signup'
 import { Route as ServicesStaffRouteImport } from './routes/services/staff'
+import { Route as ServicesVerifyEmailRouteImport } from './routes/services/verify-email'
 import { Route as ServicesSlugBookRouteImport } from './routes/services/$slug.book'
 import { Route as ServicesWorkspaceIndexRouteImport } from './routes/services/workspace/index'
 import { Route as ServicesWorkspaceProviderRouteImport } from './routes/services/workspace/$provider'
@@ -219,6 +220,11 @@ const ServicesStaffRoute = ServicesStaffRouteImport.update({
   path: '/staff',
   getParentRoute: () => ServicesRoute,
 } as any)
+const ServicesVerifyEmailRoute = ServicesVerifyEmailRouteImport.update({
+  id: '/verify-email',
+  path: '/verify-email',
+  getParentRoute: () => ServicesRoute,
+} as any)
 const ServicesSlugBookRoute = ServicesSlugBookRouteImport.update({
   id: '/book',
   path: '/book',
@@ -281,6 +287,7 @@ export interface FileRoutesByFullPath {
   '/services/reset-password': typeof ServicesResetPasswordRoute
   '/services/signup': typeof ServicesSignupRoute
   '/services/staff': typeof ServicesStaffRoute
+  '/services/verify-email': typeof ServicesVerifyEmailRoute
   '/admin/': typeof AdminIndexRoute
   '/services/': typeof ServicesIndexRoute
   '/services/$slug/book': typeof ServicesSlugBookRoute
@@ -320,6 +327,7 @@ export interface FileRoutesByTo {
   '/services/reset-password': typeof ServicesResetPasswordRoute
   '/services/signup': typeof ServicesSignupRoute
   '/services/staff': typeof ServicesStaffRoute
+  '/services/verify-email': typeof ServicesVerifyEmailRoute
   '/admin': typeof AdminIndexRoute
   '/services': typeof ServicesIndexRoute
   '/services/$slug/book': typeof ServicesSlugBookRoute
@@ -362,6 +370,7 @@ export interface FileRoutesById {
   '/services/reset-password': typeof ServicesResetPasswordRoute
   '/services/signup': typeof ServicesSignupRoute
   '/services/staff': typeof ServicesStaffRoute
+  '/services/verify-email': typeof ServicesVerifyEmailRoute
   '/admin/': typeof AdminIndexRoute
   '/services/': typeof ServicesIndexRoute
   '/services/$slug/book': typeof ServicesSlugBookRoute
@@ -405,6 +414,7 @@ export interface FileRouteTypes {
     | '/services/reset-password'
     | '/services/signup'
     | '/services/staff'
+    | '/services/verify-email'
     | '/admin/'
     | '/services/'
     | '/services/$slug/book'
@@ -444,6 +454,7 @@ export interface FileRouteTypes {
     | '/services/reset-password'
     | '/services/signup'
     | '/services/staff'
+    | '/services/verify-email'
     | '/admin'
     | '/services'
     | '/services/$slug/book'
@@ -485,6 +496,7 @@ export interface FileRouteTypes {
     | '/services/reset-password'
     | '/services/signup'
     | '/services/staff'
+    | '/services/verify-email'
     | '/admin/'
     | '/services/'
     | '/services/$slug/book'
@@ -758,6 +770,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ServicesStaffRouteImport
       parentRoute: typeof ServicesRoute
     }
+    '/services/verify-email': {
+      id: '/services/verify-email'
+      path: '/verify-email'
+      fullPath: '/services/verify-email'
+      preLoaderRoute: typeof ServicesVerifyEmailRouteImport
+      parentRoute: typeof ServicesRoute
+    }
     '/services/$slug/book': {
       id: '/services/$slug/book'
       path: '/book'
@@ -847,6 +866,7 @@ interface ServicesRouteChildren {
   ServicesResetPasswordRoute: typeof ServicesResetPasswordRoute
   ServicesSignupRoute: typeof ServicesSignupRoute
   ServicesStaffRoute: typeof ServicesStaffRoute
+  ServicesVerifyEmailRoute: typeof ServicesVerifyEmailRoute
   ServicesIndexRoute: typeof ServicesIndexRoute
   ServicesWorkspaceProviderRoute: typeof ServicesWorkspaceProviderRouteWithChildren
   ServicesWorkspaceIndexRoute: typeof ServicesWorkspaceIndexRoute
@@ -863,6 +883,7 @@ const ServicesRouteChildren: ServicesRouteChildren = {
   ServicesResetPasswordRoute: ServicesResetPasswordRoute,
   ServicesSignupRoute: ServicesSignupRoute,
   ServicesStaffRoute: ServicesStaffRoute,
+  ServicesVerifyEmailRoute: ServicesVerifyEmailRoute,
   ServicesIndexRoute: ServicesIndexRoute,
   ServicesWorkspaceProviderRoute: ServicesWorkspaceProviderRouteWithChildren,
   ServicesWorkspaceIndexRoute: ServicesWorkspaceIndexRoute,

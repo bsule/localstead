@@ -175,3 +175,30 @@ pilot.
 | `reconcile_service_payments` fails | Open the staff payments queue (`show=all`). Each listed problem names the mismatch. Correct it from the processor dashboard (Stripe test mode) or with a reasoned staff refund. |
 | A user forgot their password | `/services/forgot-password` emails a single-use link. The response never reveals whether an account exists. |
 | A completion was recorded by mistake | Marketplace operations can reverse the completion from the bookings queue. The reversal is audited and the review is withdrawn from public view. |
+
+## Review spam protection during the pilot
+
+1. Deploy the migrations and leave quota enforcement in observation mode.
+   Compare `would_limit` entries against accepted marketplace submissions in
+   the service logs. Group by action so a high-volume workshop does not hide
+   a problem specific to customer bookings.
+2. Configure real Turnstile keys and Django email delivery before enabling
+   verification in a deployed environment. Check both signup forms, a
+   sign-in that requires a robot check, and delivery of a verification link.
+   Test recovery when the widget is blocked and when a verification link
+   expires.
+3. Confirm that members can still manage an existing appointment when a
+   submission quota or staff restriction is active. Set
+   `SERVICE_SPAM_ENFORCE=true` after reviewing the observation data. Disable
+   that flag to restore observation mode if a proposed quota interrupts
+   legitimate work.
+4. Review quote spam reports in Django admin. Mark a report reviewed to
+   dismiss it, or use the moderation action to close the reported job or
+   withdraw the reported offer. The action preserves booked jobs and
+   accepted offers. Set an expiration on temporary account restrictions so
+   access resumes automatically. Record the reason in the restriction.
+5. Track verified account completion, the first successful quote or booking,
+   spam reports per hundred submissions, and staff decisions. Use those
+   results to decide where additional challenges are warranted. The service
+   logs record decisions and IDs, so keep log access limited to staff who
+   need it for operations.

@@ -276,6 +276,7 @@ class ServiceReview(models.Model):
 
 
 class ServiceJob(models.Model):
+    request_key = models.UUIDField(null=True, editable=False)
     customer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     zip_code = models.CharField(max_length=5)
     category = models.CharField(max_length=60)
@@ -288,8 +289,16 @@ class ServiceJob(models.Model):
         "ServiceOffer", null=True, blank=True, on_delete=models.PROTECT
     )
 
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["customer", "request_key"], name="services_job_request_key"
+            )
+        ]
+
 
 class ServiceOffer(models.Model):
+    created_at = models.DateTimeField(auto_now_add=True, null=True)
     job = models.ForeignKey(ServiceJob, on_delete=models.PROTECT, related_name="offers")
     listing = models.ForeignKey(Listing, on_delete=models.PROTECT)
     price_cents = models.PositiveIntegerField()
@@ -493,3 +502,29 @@ class CalendarSyncStatus(models.Model):
     last_error = models.CharField(max_length=200, blank=True)
     busy_count = models.PositiveIntegerField(default=0)
     conflicts = models.JSONField(default=list, blank=True)
+
+
+class SubmissionRestriction(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    until = models.DateTimeField()
+    reason = models.CharField(max_length=240)
+
+
+class QuoteSpamReport(models.Model):
+    class Target(models.TextChoices):
+        JOB = "job", "Quote request"
+        OFFER = "offer", "Seller offer"
+
+    reporter = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    target = models.CharField(max_length=5, choices=Target.choices)
+    target_id = models.PositiveBigIntegerField()
+    reported_at = models.DateTimeField(auto_now_add=True)
+    reviewed = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["reporter", "target", "target_id"],
+                name="services_unique_quote_spam_report",
+            )
+        ]

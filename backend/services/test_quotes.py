@@ -1,4 +1,5 @@
 from datetime import timedelta
+from uuid import uuid4
 
 import pytest
 from django.contrib.auth.models import Group
@@ -6,7 +7,7 @@ from django.core.management import call_command
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from .models import Booking, Listing, ProviderMembership
+from .models import Booking, Listing, ProviderMembership, QuoteSpamReport
 
 
 @pytest.mark.django_db
@@ -48,11 +49,17 @@ def test_customer_accepts_only_the_current_offer(django_user_model, monkeypatch)
         "scope": "Wheel and frame wash",
         "start": start,
     }
+    report_url = "/api/service-jobs/spam-reports/"
+    report_data = {"target": "job", "target_id": job["id"]}
+    assert client.post(report_url, report_data).status_code == 204
+    assert client.post(report_url, report_data).status_code == 204
+    assert QuoteSpamReport.objects.count() == 1
     first = client.put(path, payload, format="json")
     assert first.status_code == 200
     revision = client.put(path, {**payload, "price_cents": 6000}, format="json").json()
     accept = f"{path}{revision['id']}/accept/"
     client.force_authenticate(user=stranger)
+    assert client.post(report_url, report_data).status_code == 404
     assert client.get(path).json() == []
     assert client.post(accept, {"revision": revision["revision"]}).status_code == 404
     client.force_authenticate(user=customer)
@@ -133,3 +140,29 @@ def test_customer_accepts_only_the_current_offer(django_user_model, monkeypatch)
         == 200
     )
     assert client.get("/api/services/spoke-house-cleaning/reviews/").json()["average"] == 5.0
+
+
+@pytest.mark.django_db
+def test_quote_retry_and_limit(django_user_model, settings):
+    call_command("seed_services")
+    settings.SERVICE_SPAM_ENFORCE = True
+    settings.SERVICE_OPEN_QUOTE_LIMIT = 1
+    user = django_user_model.objects.create_user(username="quota-customer")
+    client = APIClient()
+    client.force_authenticate(user)
+    url = "/api/service-jobs/"
+    payload = {
+        "zip_code": "94110",
+        "category": "Bike cleaning",
+        "scope": "Clean the wheels",
+        "request_key": str(uuid4()),
+    }
+    first = client.post(url, payload, format="json")
+    assert first.status_code == 201
+    retry = client.post(url, payload, format="json")
+    assert retry.status_code == 201
+    assert retry.json()["id"] == first.json()["id"]
+    assert client.post(url, {**payload, "scope": "Other"}, format="json").status_code == 409
+    assert (
+        client.post(url, {**payload, "request_key": str(uuid4())}, format="json").status_code == 429
+    )

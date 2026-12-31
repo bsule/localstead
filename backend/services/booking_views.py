@@ -14,6 +14,9 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from users.email_verification import require_verified_email
+
+from .abuse_observation import check_submission_limit, observe_submission, require_submission_access
 from .availability import occupied_interval, resource_slots, slots
 from .models import (
     Booking,
@@ -76,6 +79,7 @@ class SlotResponse(serializers.Serializer):
 
 
 class AvailabilityView(PublicListingView, APIView):
+    throttle_scope = "service_search"
     permission_classes = [AllowAny]
 
     @extend_schema(parameters=[SlotRange], responses=SlotResponse)
@@ -581,6 +585,17 @@ class BookingsView(APIView):
             return Response(
                 BookingSummary(existing, context={"user": request.user}).data, status=201
             )
+        check_submission_limit(
+            "booking_requested",
+            actor_id=request.user.pk,
+            count=Booking.objects.filter(
+                customer=request.user, status=Booking.Status.REQUESTED, deadline__gt=timezone.now()
+            ).count(),
+            limit=settings.SERVICE_PENDING_BOOKING_LIMIT,
+            message="You have too many pending booking requests. Wait for a response or cancel a request.",
+        )
+        require_submission_access(request.user)
+        require_verified_email(request.user)
         listing = get_object_or_404(PublicListingView.queryset, slug=data["slug"])
         listing.provider = Provider.objects.select_for_update().get(pk=listing.provider_id)
         listing.refresh_from_db()
@@ -604,6 +619,12 @@ class BookingsView(APIView):
             **snapshot_terms(listing),
         )
         record_event(booking=booking, actor=request.user, action="request", version=1)
+        observe_submission(
+            "booking_requested",
+            actor_id=request.user.pk,
+            record_id=booking.pk,
+            provider_id=booking.provider_id,
+        )
         return Response(BookingSummary(booking, context={"user": request.user}).data, status=201)
 
 
@@ -860,6 +881,9 @@ class ProviderListingView(APIView):
             raise Conflict(
                 "Someone else changed this listing. Reload it and try again.", "stale_version"
             )
+        if not listing.published and form.validated_data.get("published"):
+            require_submission_access(request.user)
+            require_verified_email(request.user)
         if form.validated_data.get("published", listing.published):
             values = {
                 field: form.validated_data.get(field, getattr(listing, field))

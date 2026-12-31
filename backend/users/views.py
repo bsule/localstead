@@ -1,9 +1,13 @@
 import logging
+from functools import partial
+from hashlib import sha256
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
+from django.core.cache import cache
 from django.core.mail import send_mail
+from django.db import transaction
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from drf_spectacular.utils import extend_schema
@@ -14,6 +18,8 @@ from rest_framework_simplejwt.exceptions import InvalidToken
 from rest_framework_simplejwt.tokens import RefreshToken, TokenError
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
+from .email_verification import confirm_verification, send_verification
+from .robot_check import verify_robot_check
 from .serializers import (
     AccessResponseSerializer,
     ChangePasswordSerializer,
@@ -25,8 +31,10 @@ from .serializers import (
     RegisterSerializer,
     UserResponseSerializer,
     UserSerializer,
+    VerifyEmailSerializer,
     check_password_strength,
 )
+from .throttling import LoginAccountThrottle
 
 logger = logging.getLogger("services.accounts")
 
@@ -35,20 +43,25 @@ class RegisterView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
     permission_classes = [permissions.AllowAny]
     throttle_classes = [ScopedRateThrottle]
-    throttle_scope = "auth"
+    throttle_scope = "signup"
 
     @extend_schema(responses={201: UserResponseSerializer})
     def post(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        return Response(
-            {"user": UserSerializer(serializer.save()).data}, status=status.HTTP_201_CREATED
+        verify_robot_check(
+            request.data.get("challenge_token") if hasattr(request.data, "get") else None,
+            action="signup",
         )
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
+        if settings.SERVICE_REQUIRE_VERIFIED_EMAIL:
+            transaction.on_commit(partial(send_verification, user), robust=True)
+        return Response({"user": UserSerializer(user).data}, status=status.HTTP_201_CREATED)
 
 
 class LoginView(TokenObtainPairView):
     serializer_class = LoginSerializer
-    throttle_classes = [ScopedRateThrottle]
+    throttle_classes = [ScopedRateThrottle, LoginAccountThrottle]
     throttle_scope = "auth"
 
     @extend_schema(responses={200: LoginResponseSerializer})
@@ -113,15 +126,17 @@ class PasswordResetRequestView(generics.GenericAPIView):
     permission_classes = [permissions.AllowAny]
     authentication_classes = []
     throttle_classes = [ScopedRateThrottle]
-    throttle_scope = "auth"
+    throttle_scope = "password_reset"
 
     @extend_schema(responses={204: None})
     def post(self, request):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        users = get_user_model().objects.filter(
-            email__iexact=serializer.validated_data["email"], is_active=True
-        )
+        email = serializer.validated_data["email"]
+        recipient = sha256(email.casefold().encode()).hexdigest()
+        if not cache.add(f"password-reset:{recipient}", True, timeout=60):
+            return Response(status=status.HTTP_204_NO_CONTENT)
+        users = get_user_model().objects.filter(email__iexact=email, is_active=True)
         for user in users:
             if not user.has_usable_password():
                 continue
@@ -148,7 +163,7 @@ class PasswordResetConfirmView(generics.GenericAPIView):
     permission_classes = [permissions.AllowAny]
     authentication_classes = []
     throttle_classes = [ScopedRateThrottle]
-    throttle_scope = "auth"
+    throttle_scope = "password_reset"
 
     @extend_schema(responses={204: None})
     def post(self, request):
@@ -169,4 +184,28 @@ class PasswordResetConfirmView(generics.GenericAPIView):
         # Changing the password invalidates the token, so the link works only once.
         user.set_password(values["new_password"])
         user.save(update_fields=["password"])
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class SendVerificationView(generics.GenericAPIView):
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "email_verification"
+
+    @extend_schema(request=None, responses={204: None})
+    def post(self, request):
+        send_verification(request.user)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ConfirmVerificationView(generics.GenericAPIView):
+    serializer_class = VerifyEmailSerializer
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "email_verification"
+
+    @extend_schema(responses={204: None})
+    def post(self, request):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        confirm_verification(serializer.validated_data["token"])
         return Response(status=status.HTTP_204_NO_CONTENT)
