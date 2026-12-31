@@ -40,6 +40,7 @@ class Listing(models.Model):
     price_cents = models.PositiveIntegerField()
     duration_minutes = models.PositiveSmallIntegerField()
     published = models.BooleanField(default=False)
+    ever_published = models.BooleanField(default=False, editable=False)
     offers_in_home = models.BooleanField(default=False)
     exclusions = models.TextField(blank=True, help_text="One exclusion per line.")
     dropoff_instructions = models.TextField(
@@ -306,6 +307,9 @@ class ServiceOffer(models.Model):
     start = models.DateTimeField()
     expires_at = models.DateTimeField()
     withdrawn = models.BooleanField(default=False)
+    removed_by_staff = models.BooleanField(
+        default=False, help_text="Hidden from the customer. The workshop cannot reopen it."
+    )
     revision = models.PositiveIntegerField(default=1)
 
     class Meta:
@@ -518,13 +522,16 @@ class QuoteSpamReport(models.Model):
     reporter = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     target = models.CharField(max_length=5, choices=Target.choices)
     target_id = models.PositiveBigIntegerField()
+    # Offers can be edited after a report, so keep the version the reporter saw.
+    target_revision = models.PositiveIntegerField(default=1)
+    reported_text = models.TextField(blank=True)
     reported_at = models.DateTimeField(auto_now_add=True)
     reviewed = models.BooleanField(default=False)
 
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=["reporter", "target", "target_id"],
+                fields=["reporter", "target", "target_id", "target_revision"],
                 name="services_unique_quote_spam_report",
             )
         ]

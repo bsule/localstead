@@ -2859,8 +2859,12 @@ paths:
       - jwtAuth: []
       - cookieAuth: []
       responses:
-        '204':
-          description: No response body
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificationRequest'
+          description: ''
   /api/users/verify-email/confirm/:
     post:
       operationId: users_verify_email_confirm_create
@@ -6367,6 +6371,23 @@ components:
           $ref: '#/components/schemas/User'
       required:
       - user
+    VerificationRequest:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/VerificationStatusEnum'
+      required:
+      - status
+    VerificationStatusEnum:
+      enum:
+      - sent
+      - already_verified
+      - cooldown
+      type: string
+      description: |-
+        * `sent` - sent
+        * `already_verified` - already_verified
+        * `cooldown` - cooldown
     VerifyEmailRequest:
       type: object
       properties:

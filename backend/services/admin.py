@@ -225,16 +225,24 @@ class SubmissionRestrictionAdmin(admin.ModelAdmin):
 class QuoteSpamReportAdmin(admin.ModelAdmin):
     list_display = ("target", "target_id", "reporter", "reported_at", "reviewed")
     list_filter = ("reviewed", "target")
-    readonly_fields = ("target", "target_id", "reporter", "reported_at", "reported_text")
+    readonly_fields = (
+        "target",
+        "target_id",
+        "target_revision",
+        "reporter",
+        "reported_at",
+        "reported_text",
+        "current_text",
+    )
     actions = ("remove_reported_content",)
 
-    @admin.display(description="Reported text")
-    def reported_text(self, report):
+    @admin.display(description="Current text")
+    def current_text(self, report):
         model = ServiceJob if report.target == QuoteSpamReport.Target.JOB else ServiceOffer
         return model.objects.filter(pk=report.target_id).values_list("scope", flat=True).first()
 
     @admin.action(
-        description="Close reported jobs or withdraw reported offers", permissions=["change"]
+        description="Close reported jobs or remove reported offers", permissions=["change"]
     )
     @transaction.atomic
     def remove_reported_content(self, request, queryset):
@@ -254,8 +262,8 @@ class QuoteSpamReportAdmin(admin.ModelAdmin):
                 job = ServiceJob.objects.select_for_update().get(pk=offer.job_id)
                 if job.accepted_offer_id == offer.pk:
                     continue
-                ServiceOffer.objects.filter(pk=offer.pk, withdrawn=False).update(
-                    withdrawn=True, revision=F("revision") + 1
+                ServiceOffer.objects.filter(pk=offer.pk, removed_by_staff=False).update(
+                    withdrawn=True, removed_by_staff=True, revision=F("revision") + 1
                 )
             report.reviewed = True
             report.save(update_fields=["reviewed"])

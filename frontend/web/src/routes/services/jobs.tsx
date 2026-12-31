@@ -391,7 +391,11 @@ function Jobs() {
                         {appointmentTime(quote.start, quote.timezone)} ·{' '}
                         {quote.timezone}
                       </p>
-                      <ReportSpam target="offer" id={quote.id} />
+                      <ReportSpam
+                        key={quote.revision}
+                        target="offer"
+                        id={quote.id}
+                      />
                       {quote.status === 'open' && (
                         <button
                           className="market-button"

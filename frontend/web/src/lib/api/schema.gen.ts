@@ -2656,6 +2656,16 @@ export interface components {
         UserResponse: {
             user: components["schemas"]["User"];
         };
+        VerificationRequest: {
+            status: components["schemas"]["VerificationStatusEnum"];
+        };
+        /**
+         * @description * `sent` - sent
+         *     * `already_verified` - already_verified
+         *     * `cooldown` - cooldown
+         * @enum {string}
+         */
+        VerificationStatusEnum: "sent" | "already_verified" | "cooldown";
         VerifyEmailRequest: {
             token: string;
         };
@@ -5175,12 +5185,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description No response body */
-            204: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["VerificationRequest"];
+                };
             };
         };
     };

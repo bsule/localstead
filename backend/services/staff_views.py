@@ -241,8 +241,9 @@ class StaffReportResolveView(StaffQueue):
             listing = report.listing
             if listing.published:
                 listing.published = False
+                listing.ever_published = True
                 listing.version += 1
-                listing.save(update_fields=["published", "version"])
+                listing.save(update_fields=["published", "ever_published", "version"])
         report.resolved_at = timezone.now()
         report.resolved_by = request.user
         report.resolution = f"{'Hidden' if action == 'hide' else 'Kept'}: {note}"

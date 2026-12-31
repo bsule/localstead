@@ -146,3 +146,7 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
 
 class VerifyEmailSerializer(serializers.Serializer):
     token = serializers.CharField(max_length=1024)
+
+
+class VerificationRequestSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(choices=("sent", "already_verified", "cooldown"))

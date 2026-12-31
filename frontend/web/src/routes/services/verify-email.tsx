@@ -13,7 +13,24 @@ const verifyEmail = createServerFn({ method: 'POST' })
     const result = token
       ? await api.POST('/api/users/verify-email/confirm/', { body: { token } })
       : await api.POST('/api/users/verify-email/')
-    if (result.response.ok) return { ok: true as const }
+    if (result.response.ok) {
+      const status = result.data?.status
+      if (status === 'cooldown')
+        return {
+          ok: false as const,
+          error:
+            'We sent a link less than a minute ago. Check your inbox, or wait a minute and try again.',
+        }
+      return {
+        ok: true as const,
+        message:
+          status === 'sent'
+            ? 'Check your inbox for a verification link.'
+            : status === 'already_verified'
+              ? 'Your email is already verified.'
+              : 'Your email is verified.',
+      }
+    }
     return {
       ok: false as const,
       error: errorMessage(
@@ -49,10 +66,7 @@ function VerifyEmail() {
     >
       {mutation.data?.ok ? (
         <p role="status">
-          {token
-            ? 'Your email is verified.'
-            : 'Check your inbox for a verification link.'}{' '}
-          <Link to="/services">Browse services</Link>
+          {mutation.data.message} <Link to="/services">Browse services</Link>
         </p>
       ) : (
         <>

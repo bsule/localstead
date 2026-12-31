@@ -86,7 +86,6 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "anon": "600/min",
         "user": "1200/min",
-        "auth_account": env("AUTH_ACCOUNT_THROTTLE_RATE", default="10/min"),
         "auth": env("DJANGO_AUTH_THROTTLE_RATE", default="10/min"),
         "signup": env("DJANGO_AUTH_THROTTLE_RATE", default="10/min"),
         "password_reset": env("DJANGO_AUTH_THROTTLE_RATE", default="10/min"),

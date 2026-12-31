@@ -11,7 +11,7 @@ export function ServiceReviewForm({
   const router = useRouter()
   const save = useMutation({
     mutationFn: saveServiceReview,
-    onSuccess: () => router.invalidate(),
+    onSuccess: (problem) => (problem ? undefined : router.invalidate()),
   })
   const remove = useMutation({
     mutationFn: removeServiceReview,
@@ -76,10 +76,12 @@ export function ServiceReviewForm({
             </button>
           )}
         </div>
-        {(save.isError || remove.isError) && (
-          <p role="alert">Couldn’t update your review. Try again.</p>
+        {(save.data || save.isError || remove.isError) && (
+          <p role="alert">
+            {save.data ?? 'Couldn’t update your review. Try again.'}
+          </p>
         )}
-        {save.isSuccess && <p role="status">Review saved.</p>}
+        {save.isSuccess && !save.data && <p role="status">Review saved.</p>}
       </form>
     </details>
   )

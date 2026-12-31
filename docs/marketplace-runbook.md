@@ -194,7 +194,9 @@ pilot.
    legitimate work.
 4. Review quote spam reports in Django admin. Mark a report reviewed to
    dismiss it, or use the moderation action to close the reported job or
-   withdraw the reported offer. The action preserves booked jobs and
+   remove the reported offer. Compare the reported text with the current text,
+   because a workshop can edit an offer after it is reported. Removal hides
+   the offer from the customer and the workshop cannot reopen it. The action preserves booked jobs and
    accepted offers. Set an expiration on temporary account restrictions so
    access resumes automatically. Record the reason in the restriction.
 5. Track verified account completion, the first successful quote or booking,

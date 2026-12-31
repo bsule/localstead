@@ -9,7 +9,7 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema, extend_schema_field
 from rest_framework import serializers
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -252,6 +252,8 @@ class JobOffersView(APIView):
         offers = job.offers.select_related("listing__provider", "job").order_by("price_cents", "pk")
         if job.customer_id != request.user.pk:
             offers = offers.filter(listing__in=eligible(request.user, job))
+        else:
+            offers = offers.filter(removed_by_staff=False)
         return Response(OfferDetails(offers, many=True).data)
 
     @extend_schema(request=OfferDetails, responses=OfferDetails)
@@ -270,6 +272,8 @@ class JobOffersView(APIView):
         listing.refresh_from_db()
         add_travel_buffers(listing, job)
         existing = job.offers.filter(listing=listing).first()
+        if existing and existing.removed_by_staff:
+            raise PermissionDenied("Staff removed this offer. Contact support for help.")
         if not data.get("withdrawn", False):
             require_submission_access(request.user)
             require_verified_email(request.user)
@@ -452,12 +456,20 @@ class QuoteSpamReportView(APIView):
         target = form.validated_data["target"]
         target_id = form.validated_data["target_id"]
         if target == QuoteSpamReport.Target.OFFER:
-            get_object_or_404(ServiceOffer, pk=target_id, job__customer=request.user)
+            offer = get_object_or_404(
+                ServiceOffer, pk=target_id, job__customer=request.user, removed_by_staff=False
+            )
+            revision, text = offer.revision, offer.scope
         else:
             job = get_object_or_404(ServiceJob, pk=target_id)
             if job.customer_id == request.user.pk or not eligible(request.user, job).exists():
                 raise Http404
+            revision, text = 1, job.scope
         QuoteSpamReport.objects.get_or_create(
-            reporter=request.user, target=target, target_id=target_id
+            reporter=request.user,
+            target=target,
+            target_id=target_id,
+            target_revision=revision,
+            defaults={"reported_text": text},
         )
         return Response(status=204)

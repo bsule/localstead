@@ -93,8 +93,8 @@ def test_email_verification_link_is_single_use(settings, mailoutbox):
     user = get_user_model().objects.create_user(username="verify", email="verify@example.com")
     client = APIClient()
     client.force_authenticate(user)
-    assert client.post("/api/users/verify-email/").status_code == 204
-    assert client.post("/api/users/verify-email/").status_code == 204
+    assert client.post("/api/users/verify-email/").json() == {"status": "sent"}
+    assert client.post("/api/users/verify-email/").json() == {"status": "cooldown"}
     assert len(mailoutbox) == 1
     link = next(line for line in mailoutbox[0].body.splitlines() if line.startswith("http"))
     token = parse_qs(urlsplit(link).query)["token"][0]
@@ -103,6 +103,19 @@ def test_email_verification_link_is_single_use(settings, mailoutbox):
     assert anonymous.post(endpoint, {"token": token}).status_code == 204
     assert EmailVerification.objects.get(user=user).verified_email == user.email
     assert anonymous.post(endpoint, {"token": token}).status_code == 400
+    assert client.post("/api/users/verify-email/").json() == {"status": "already_verified"}
+    assert len(mailoutbox) == 1
+
+
+def test_failed_attempts_elsewhere_do_not_lock_out_the_owner(django_user_model):
+    django_user_model.objects.create_user(username="owner", password=PASSWORD)
+    url = "/api/users/login/"
+    attacker = APIClient(REMOTE_ADDR="203.0.113.9")
+    wrong = {"username": "owner", "password": "wrong"}
+    codes = [attacker.post(url, wrong).status_code for _ in range(11)]
+    assert codes[-1] == 429
+    owner = APIClient(REMOTE_ADDR="198.51.100.4")
+    assert owner.post(url, {"username": "owner", "password": PASSWORD}).status_code == 200
 
 
 def test_signup_requires_robot_token_when_enabled(settings):

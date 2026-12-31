@@ -5,6 +5,7 @@ import { useMutation } from '@tanstack/react-query'
 import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
+import { errorMessage } from '@/lib/api/errors'
 import { sessionClient } from '@/server/session.server'
 import { providerApplication } from '@/lib/appointments'
 
@@ -37,8 +38,13 @@ const submitApplication = createServerFn({ method: 'POST' })
     const result = await api.PUT('/api/provider/application/', {
       body: data as typeof data & z.infer<typeof details>,
     })
-    if (!result.data) throw new Error('Application could not be saved.')
-    return result.data.status
+    if (result.data) return { status: result.data.status }
+    return {
+      error: errorMessage(
+        result.error,
+        'Couldn’t submit the application. Check your details and try again.',
+      ),
+    }
   })
 
 function readForm(form: HTMLFormElement) {
@@ -72,7 +78,7 @@ function Apply() {
   const [draftProblem, setDraftProblem] = useState(false)
   const submit = useMutation({
     mutationFn: submitApplication,
-    onSuccess: () => router.invalidate(),
+    onSuccess: (result) => (result.error ? undefined : router.invalidate()),
   })
   return (
     <main className="market-main market-page">
@@ -218,13 +224,13 @@ function Apply() {
                   />
                 </label>
               </div>
-              {submit.isError && (
+              {(submit.data?.error || submit.isError) && (
                 <p role="alert" className="market-banner">
-                  Couldn’t submit the application. Check your details and try
-                  again.
+                  {submit.data?.error ??
+                    'Couldn’t submit the application. Check your details and try again.'}
                 </p>
               )}
-              {submit.data === 'draft' && (
+              {submit.data?.status === 'draft' && (
                 <p role="status" className="market-banner market-banner-ok">
                   Draft saved.
                 </p>

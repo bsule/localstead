@@ -24,14 +24,15 @@ def require_verified_email(user):
 
 @transaction.atomic
 def send_verification(user):
+    """Email a link when one is due, and say what happened."""
     if not user.email:
         raise ValidationError("Add an email address to your account first.")
     verification, _ = EmailVerification.objects.select_for_update().get_or_create(user=user)
     now = timezone.now()
     if verification.verified_email.casefold() == user.email.casefold():
-        return
+        return "already_verified"
     if verification.sent_at and (now - verification.sent_at).total_seconds() < 60:
-        return
+        return "cooldown"
     verification.sent_at = now
     verification.save(update_fields=["sent_at"])
     token = signing.dumps([user.pk, user.email, now.isoformat()], salt=SALT)
@@ -43,6 +44,7 @@ def send_verification(user):
         None,
         [user.email],
     )
+    return "sent"
 
 
 @transaction.atomic

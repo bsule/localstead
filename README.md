@@ -183,13 +183,15 @@ development.
 
 Set `SERVICE_REQUIRE_VERIFIED_EMAIL=true` to require verified email for new
 booking requests, quote requests, offers, reviews, provider applications, and
-first publication of a listing.
+first publication of a listing. Resuming a paused listing does not require it.
 Members can request a link from the Localstead account menu. Configure Django
 email delivery and `SERVICE_WEB_ORIGIN` before enabling enforcement.
 
 Customers can report offers as spam and eligible workshops can report quote
 requests as spam. Review these reports in Django admin under Quote spam
-reports. Use Submission restrictions to pause new submissions for an account
+reports. Each report keeps the text the reporter saw, and an edited offer can be
+reported again. A workshop cannot reopen an offer that staff removed. Use
+Submission restrictions to pause new submissions for an account
 until a chosen time. Existing bookings and withdrawals remain available.
 
 With Turnstile configured, repeated failed sign-in attempts for the same

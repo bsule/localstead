@@ -883,7 +883,8 @@ class ProviderListingView(APIView):
             )
         if not listing.published and form.validated_data.get("published"):
             require_submission_access(request.user)
-            require_verified_email(request.user)
+            if not listing.ever_published:
+                require_verified_email(request.user)
         if form.validated_data.get("published", listing.published):
             values = {
                 field: form.validated_data.get(field, getattr(listing, field))
@@ -891,5 +892,10 @@ class ProviderListingView(APIView):
             }
             if problems := publish_problems(provider, values):
                 raise ValidationError({"published": problems})
-        form.save(version=listing.version + 1)
+        form.save(
+            version=listing.version + 1,
+            ever_published=listing.ever_published
+            or listing.published
+            or form.validated_data.get("published", False),
+        )
         return Response(form.data)

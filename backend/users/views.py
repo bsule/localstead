@@ -31,10 +31,10 @@ from .serializers import (
     RegisterSerializer,
     UserResponseSerializer,
     UserSerializer,
+    VerificationRequestSerializer,
     VerifyEmailSerializer,
     check_password_strength,
 )
-from .throttling import LoginAccountThrottle
 
 logger = logging.getLogger("services.accounts")
 
@@ -61,7 +61,7 @@ class RegisterView(generics.CreateAPIView):
 
 class LoginView(TokenObtainPairView):
     serializer_class = LoginSerializer
-    throttle_classes = [ScopedRateThrottle, LoginAccountThrottle]
+    throttle_classes = [ScopedRateThrottle]
     throttle_scope = "auth"
 
     @extend_schema(responses={200: LoginResponseSerializer})
@@ -191,10 +191,9 @@ class SendVerificationView(generics.GenericAPIView):
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "email_verification"
 
-    @extend_schema(request=None, responses={204: None})
+    @extend_schema(request=None, responses={200: VerificationRequestSerializer})
     def post(self, request):
-        send_verification(request.user)
-        return Response(status=status.HTTP_204_NO_CONTENT)
+        return Response({"status": send_verification(request.user)})
 
 
 class ConfirmVerificationView(generics.GenericAPIView):
