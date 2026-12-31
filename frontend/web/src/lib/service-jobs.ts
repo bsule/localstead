@@ -43,6 +43,7 @@ export const postJob = createServerFn({ method: 'POST' })
       zip_code: z.string().regex(/^\d{5}$/),
       category: z.string().trim().min(1).max(60),
       scope: z.string().trim().min(1).max(2000),
+      request_key: z.uuid().optional(),
     }),
   )
   .handler(async ({ data }) => {
@@ -134,4 +135,24 @@ export const withdrawOffer = createServerFn({ method: 'POST' })
       },
     )
     if (!result.data) throw new Error('Offer could not be withdrawn.')
+  })
+
+export const reportQuoteSpam = createServerFn({ method: 'POST' })
+  .validator(
+    z.object({
+      target: z.enum(['job', 'offer']),
+      target_id: z.number().int().positive(),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const api = await sessionClient()
+    const result = await api.POST('/api/service-jobs/spam-reports/', {
+      body: data,
+    })
+    return result.response.ok
+      ? null
+      : errorMessage(
+          result.error,
+          'Could not send the report. Please try again.',
+        )
   })

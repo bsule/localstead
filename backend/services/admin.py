@@ -3,6 +3,8 @@ from django.contrib import admin
 from django.contrib.admin.models import CHANGE, LogEntry
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.db.models import F
 from django.utils import timezone
 
 from .models import (
@@ -19,10 +21,14 @@ from .models import (
     Provider,
     ProviderApplication,
     ProviderMembership,
+    QuoteSpamReport,
+    ServiceJob,
+    ServiceOffer,
     ServicePayment,
     ServicePaymentEvent,
     ServiceReview,
     ServiceReviewReport,
+    SubmissionRestriction,
 )
 from .onboarding import review_application
 
@@ -205,4 +211,67 @@ class AppointmentAuditAdmin(admin.ModelAdmin):
         return False
 
     def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(SubmissionRestriction)
+class SubmissionRestrictionAdmin(admin.ModelAdmin):
+    list_display = ("user", "until", "reason")
+    search_fields = ("user__username",)
+    raw_id_fields = ("user",)
+
+
+@admin.register(QuoteSpamReport)
+class QuoteSpamReportAdmin(admin.ModelAdmin):
+    list_display = ("target", "target_id", "reporter", "reported_at", "reviewed")
+    list_filter = ("reviewed", "target")
+    readonly_fields = (
+        "target",
+        "target_id",
+        "target_revision",
+        "reporter",
+        "reported_at",
+        "reported_text",
+        "current_text",
+    )
+    actions = ("remove_reported_content",)
+
+    @admin.display(description="Current text")
+    def current_text(self, report):
+        model = ServiceJob if report.target == QuoteSpamReport.Target.JOB else ServiceOffer
+        return model.objects.filter(pk=report.target_id).values_list("scope", flat=True).first()
+
+    @admin.action(
+        description="Close reported jobs or remove reported offers", permissions=["change"]
+    )
+    @transaction.atomic
+    def remove_reported_content(self, request, queryset):
+        handled = 0
+        for report in queryset.order_by("pk"):
+            if report.target == QuoteSpamReport.Target.JOB:
+                job = ServiceJob.objects.select_for_update().filter(pk=report.target_id).first()
+                if not job or job.booking_id:
+                    continue
+                if not job.closed:
+                    job.closed = True
+                    job.save(update_fields=["closed"])
+            else:
+                offer = ServiceOffer.objects.filter(pk=report.target_id).first()
+                if not offer:
+                    continue
+                job = ServiceJob.objects.select_for_update().get(pk=offer.job_id)
+                if job.accepted_offer_id == offer.pk:
+                    continue
+                ServiceOffer.objects.filter(pk=offer.pk, removed_by_staff=False).update(
+                    withdrawn=True, removed_by_staff=True, revision=F("revision") + 1
+                )
+            report.reviewed = True
+            report.save(update_fields=["reviewed"])
+            self.log_change(request, report, "Handled reported quote content.")
+            handled += 1
+        self.message_user(
+            request, f"Handled {handled} reports. Booked jobs and accepted offers were preserved."
+        )
+
+    def has_add_permission(self, request):
         return False

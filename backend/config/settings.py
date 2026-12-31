@@ -87,6 +87,9 @@ REST_FRAMEWORK = {
         "anon": "600/min",
         "user": "1200/min",
         "auth": env("DJANGO_AUTH_THROTTLE_RATE", default="10/min"),
+        "signup": env("DJANGO_AUTH_THROTTLE_RATE", default="10/min"),
+        "password_reset": env("DJANGO_AUTH_THROTTLE_RATE", default="10/min"),
+        "email_verification": env("DJANGO_AUTH_THROTTLE_RATE", default="10/min"),
         "service_write": env("SERVICE_WRITE_THROTTLE_RATE", default="60/min"),
         "service_search": env("SERVICE_SEARCH_THROTTLE_RATE", default="300/min"),
     },
@@ -237,3 +240,14 @@ LOGGING = {
 }
 # A worker that has not checked in for this long is reported as stale.
 SERVICE_WORKER_STALE_MINUTES = env.int("SERVICE_WORKER_STALE_MINUTES", default=10)
+
+# Observe pilot limits before enabling enforcement.
+SERVICE_SPAM_ENFORCE = env.bool("SERVICE_SPAM_ENFORCE", default=False)
+SERVICE_OPEN_QUOTE_LIMIT = env.int("SERVICE_OPEN_QUOTE_LIMIT", default=3)
+SERVICE_PENDING_BOOKING_LIMIT = env.int("SERVICE_PENDING_BOOKING_LIMIT", default=3)
+SERVICE_DAILY_OFFER_CONTACT_LIMIT = env.int("SERVICE_DAILY_OFFER_CONTACT_LIMIT", default=10)
+
+TURNSTILE_SECRET_KEY = env("TURNSTILE_SECRET_KEY", default="")
+TURNSTILE_HOSTNAMES = env.list("TURNSTILE_HOSTNAMES", default=["localhost", "127.0.0.1"])
+SERVICE_REQUIRE_VERIFIED_EMAIL = env.bool("SERVICE_REQUIRE_VERIFIED_EMAIL", default=False)
+TURNSTILE_LOGIN_FAILURE_LIMIT = env.int("TURNSTILE_LOGIN_FAILURE_LIMIT", default=3)

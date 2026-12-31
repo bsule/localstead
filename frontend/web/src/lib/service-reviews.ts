@@ -1,5 +1,6 @@
 import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
+import { errorMessage } from '@/lib/api/errors'
 import { django } from '@/server/django.server'
 import { sessionClient } from '@/server/session.server'
 
@@ -26,7 +27,9 @@ export const saveServiceReview = createServerFn({ method: 'POST' })
       params: { path: { id } },
       body,
     })
-    if (!result.data) throw new Error('Could not save the review.')
+    return result.data
+      ? null
+      : errorMessage(result.error, 'Couldn’t update your review. Try again.')
   })
 
 export const removeServiceReview = createServerFn({ method: 'POST' })

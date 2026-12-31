@@ -14,6 +14,8 @@ import {
   Star,
 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
+import { RobotCheck } from '@/components/RobotCheck'
+
 import { signIn, signUp } from '@/lib/commerce'
 
 /** Two-column frame shared by the marketplace sign-in, sign-up and recovery screens. */
@@ -101,12 +103,19 @@ export function MarketplaceAuthForm({
   const client = useQueryClient()
   const hydrated = useHydrated()
   const [visible, setVisible] = useState(false)
+  const [challengeRequired, setChallengeRequired] = useState(false)
+  const [challengeReady, setChallengeReady] = useState(false)
+  const challengeActive =
+    Boolean(import.meta.env.VITE_TURNSTILE_SITE_KEY) &&
+    (signup || challengeRequired)
+  const [challengeAttempt, setChallengeAttempt] = useState(0)
   const mutation = useMutation({
     mutationFn: (data: FormData) => {
       const value = (field: string) => String(data.get(field) ?? '')
       const credentials = {
         username: value('username'),
         password: value('password'),
+        challenge_token: value('cf-turnstile-response') || undefined,
       }
       return signup
         ? signUp({
@@ -120,8 +129,19 @@ export function MarketplaceAuthForm({
           })
         : signIn({ data: credentials })
     },
+    onSettled: () => {
+      if (challengeActive) {
+        setChallengeReady(false)
+        setChallengeAttempt((attempt) => attempt + 1)
+      }
+    },
     onSuccess: async (result) => {
-      if (!result.user) return
+      if (!result.user) {
+        if ('challengeRequired' in result && result.challengeRequired) {
+          setChallengeRequired(true)
+        }
+        return
+      }
       await client.resetQueries({ queryKey: ['cart'] })
       await router.invalidate()
       if (destination) await navigate({ href: destination })
@@ -219,10 +239,21 @@ export function MarketplaceAuthForm({
             />
           </label>
         )}
+        {(signup || challengeRequired) && (
+          <RobotCheck
+            attempt={challengeAttempt}
+            action={signup ? 'signup' : 'login'}
+            onReadyChange={setChallengeReady}
+          />
+        )}
         <button
           type="submit"
           className="market-button market-auth-submit"
-          disabled={!hydrated || mutation.isPending}
+          disabled={
+            !hydrated ||
+            mutation.isPending ||
+            (challengeActive && !challengeReady)
+          }
           aria-busy={mutation.isPending}
         >
           {signup ? 'Create account' : 'Sign in'}

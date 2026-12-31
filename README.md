@@ -163,3 +163,38 @@ The sandbox payment moves no money. For Stripe test mode, including refunds and
 Connect payouts, set `SERVICE_STRIPE_TEST_KEY` and
 `SERVICE_STRIPE_WEBHOOK_SECRET` (see `backend/.env.example`). Then forward events
 to `/api/services/stripe-webhook/` with the Stripe CLI.
+
+## Marketplace spam limits
+
+The API logs accepted booking requests, quote requests, and new offers. It
+also logs submissions that would exceed the pilot limits. Set
+`SERVICE_SPAM_ENFORCE=true` to enforce these limits. The defaults are three
+pending booking requests per customer, three open quote requests per customer,
+and ten distinct jobs contacted per workshop in a rolling 24-hour window.
+Override them with `SERVICE_PENDING_BOOKING_LIMIT`,
+`SERVICE_OPEN_QUOTE_LIMIT`, and `SERVICE_DAILY_OFFER_CONTACT_LIMIT`.
+Offer history from before the timestamp migration does not count toward the
+rolling window. Existing offers can still be edited or withdrawn.
+
+Enable signup robot checks by setting `TURNSTILE_SECRET_KEY` and
+`TURNSTILE_HOSTNAMES` for Django and `VITE_TURNSTILE_SITE_KEY` for the web
+build. The check applies to both signup forms. Use paired test keys in local
+development.
+
+Set `SERVICE_REQUIRE_VERIFIED_EMAIL=true` to require verified email for new
+booking requests, quote requests, offers, reviews, provider applications, and
+first publication of a listing. Resuming a paused listing does not require it.
+Members can request a link from the Localstead account menu. Configure Django
+email delivery and `SERVICE_WEB_ORIGIN` before enabling enforcement.
+
+Customers can report offers as spam and eligible workshops can report quote
+requests as spam. Review these reports in Django admin under Quote spam
+reports. Each report keeps the text the reporter saw, and an edited offer can be
+reported again. A workshop cannot reopen an offer that staff removed. Use
+Submission restrictions to pause new submissions for an account
+until a chosen time. Existing bookings and withdrawals remain available.
+
+With Turnstile configured, repeated failed sign-in attempts for the same
+username also trigger a robot check. The pilot threshold is three failures in
+ten minutes and can be changed with `TURNSTILE_LOGIN_FAILURE_LIMIT`.
+Cloudflare test secrets are accepted only when Django debug mode is enabled.

@@ -2149,6 +2149,29 @@ paths:
                 items:
                   $ref: '#/components/schemas/MatchingJob'
           description: ''
+  /api/service-jobs/spam-reports/:
+    post:
+      operationId: service_jobs_spam_reports_create
+      tags:
+      - service-jobs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteSpamReportWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/QuoteSpamReportWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/QuoteSpamReportWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/service-reviews/{id}/report/:
     post:
       operationId: service_reviews_report_create
@@ -2827,6 +2850,45 @@ paths:
               schema:
                 $ref: '#/components/schemas/AccessResponse'
           description: ''
+  /api/users/verify-email/:
+    post:
+      operationId: users_verify_email_create
+      tags:
+      - users
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificationRequest'
+          description: ''
+  /api/users/verify-email/confirm/:
+    post:
+      operationId: users_verify_email_confirm_create
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyEmailRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VerifyEmailRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VerifyEmailRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '204':
+          description: No response body
 components:
   schemas:
     AccessResponse:
@@ -4119,6 +4181,10 @@ components:
     JobDetailsRequest:
       type: object
       properties:
+        request_key:
+          type: string
+          format: uuid
+          writeOnly: true
         zip_code:
           type: string
           minLength: 1
@@ -4173,6 +4239,11 @@ components:
     LoginRequest:
       type: object
       properties:
+        challenge_token:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 2048
         username:
           type: string
           writeOnly: true
@@ -5348,6 +5419,17 @@ components:
       - subtotal
       - tax
       - total
+    QuoteSpamReportWriteRequest:
+      type: object
+      properties:
+        target:
+          $ref: '#/components/schemas/TargetEnum'
+        target_id:
+          type: integer
+          minimum: 1
+      required:
+      - target
+      - target_id
     RatingFacet:
       type: object
       properties:
@@ -5450,6 +5532,11 @@ components:
           type: string
           writeOnly: true
           minLength: 1
+        challenge_token:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 2048
       required:
       - email
       - password
@@ -6172,6 +6259,14 @@ components:
       required:
       - client_secret
       - order
+    TargetEnum:
+      enum:
+      - job
+      - offer
+      type: string
+      description: |-
+        * `job` - Quote request
+        * `offer` - Seller offer
     TeamChangeRequest:
       type: object
       properties:
@@ -6276,6 +6371,32 @@ components:
           $ref: '#/components/schemas/User'
       required:
       - user
+    VerificationRequest:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/VerificationStatusEnum'
+      required:
+      - status
+    VerificationStatusEnum:
+      enum:
+      - sent
+      - already_verified
+      - cooldown
+      type: string
+      description: |-
+        * `sent` - sent
+        * `already_verified` - already_verified
+        * `cooldown` - cooldown
+    VerifyEmailRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          minLength: 1
+          maxLength: 1024
+      required:
+      - token
     ViewerEnum:
       enum:
       - customer

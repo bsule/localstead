@@ -1,24 +1,38 @@
 from datetime import timedelta
 from uuid import uuid4
 
+from django.conf import settings
 from django.db import transaction
 from django.db.models import Exists, OuterRef, Q
+from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema, extend_schema_field
 from rest_framework import serializers
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from users.email_verification import require_verified_email
+
+from .abuse_observation import check_submission_limit, observe_submission, require_submission_access
 from .availability import occupied_interval
 from .booking_views import Conflict, snapshot_terms, validate_slot
-from .models import Booking, Listing, Provider, ProviderMembership, ServiceJob, ServiceOffer
+from .models import (
+    Booking,
+    Listing,
+    Provider,
+    ProviderMembership,
+    QuoteSpamReport,
+    ServiceJob,
+    ServiceOffer,
+)
 from .notifications import record_event
 
 
 class JobDetails(serializers.ModelSerializer):
+    request_key = serializers.UUIDField(write_only=True, required=False)
     service_address = serializers.CharField(
         write_only=True, required=False, allow_blank=True, max_length=240
     )
@@ -39,7 +53,8 @@ class JobDetails(serializers.ModelSerializer):
             return "closed"
         return "expired" if job.expires_at <= timezone.now() else "open"
 
-    def validate(self, attrs):
+    @staticmethod
+    def validate_coverage(attrs):
         listings = Listing.objects.filter(
             published=True,
             provider__approved=True,
@@ -55,12 +70,12 @@ class JobDetails(serializers.ModelSerializer):
                     "Try a nearby ZIP code or another category."
                 }
             )
-        return attrs
 
     class Meta:
         model = ServiceJob
         fields = (
             "id",
+            "request_key",
             "zip_code",
             "category",
             "scope",
@@ -127,6 +142,7 @@ def eligible(user, job):
 
 
 class JobsView(APIView):
+    throttle_scope = "service_write"
     permission_classes = [IsAuthenticated]
 
     @extend_schema(responses=JobDetails(many=True))
@@ -138,10 +154,40 @@ class JobsView(APIView):
         )
 
     @extend_schema(request=JobDetails, responses={201: JobDetails})
+    @transaction.atomic
     def post(self, request):
         form = JobDetails(data=request.data)
         form.is_valid(raise_exception=True)
-        form.save(customer=request.user, expires_at=timezone.now() + timedelta(days=7))
+        type(request.user).objects.select_for_update().get(pk=request.user.pk)
+        request_key = form.validated_data.get("request_key")
+        if request_key:
+            existing = ServiceJob.objects.filter(
+                customer=request.user, request_key=request_key
+            ).first()
+            if existing:
+                if any(
+                    getattr(existing, field) != form.validated_data.get(field, "")
+                    for field in ("category", "zip_code", "scope", "service_address")
+                ):
+                    raise Conflict("This request key was already used.", "idempotency_conflict")
+                return Response(JobDetails(existing).data, status=201)
+        check_submission_limit(
+            "quote_requested",
+            actor_id=request.user.pk,
+            count=ServiceJob.objects.filter(
+                customer=request.user,
+                closed=False,
+                booking__isnull=True,
+                expires_at__gt=timezone.now(),
+            ).count(),
+            limit=settings.SERVICE_OPEN_QUOTE_LIMIT,
+            message="You have too many open quote requests. Close a request before posting another.",
+        )
+        require_submission_access(request.user)
+        require_verified_email(request.user)
+        form.validate_coverage(form.validated_data)
+        job = form.save(customer=request.user, expires_at=timezone.now() + timedelta(days=7))
+        observe_submission("quote_requested", actor_id=request.user.pk, record_id=job.pk)
         return Response(form.data, status=201)
 
 
@@ -197,6 +243,7 @@ def add_travel_buffers(listing, job):
 
 
 class JobOffersView(APIView):
+    throttle_scope = "service_write"
     permission_classes = [IsAuthenticated]
 
     @extend_schema(responses=OfferDetails(many=True))
@@ -205,6 +252,8 @@ class JobOffersView(APIView):
         offers = job.offers.select_related("listing__provider", "job").order_by("price_cents", "pk")
         if job.customer_id != request.user.pk:
             offers = offers.filter(listing__in=eligible(request.user, job))
+        else:
+            offers = offers.filter(removed_by_staff=False)
         return Response(OfferDetails(offers, many=True).data)
 
     @extend_schema(request=OfferDetails, responses=OfferDetails)
@@ -223,11 +272,28 @@ class JobOffersView(APIView):
         listing.refresh_from_db()
         add_travel_buffers(listing, job)
         existing = job.offers.filter(listing=listing).first()
+        if existing and existing.removed_by_staff:
+            raise PermissionDenied("Staff removed this offer. Contact support for help.")
         if not data.get("withdrawn", False):
+            require_submission_access(request.user)
+            require_verified_email(request.user)
             validate_slot(listing, data["start"])
         elif not existing:
             raise ValidationError("There is no offer to withdraw.")
-        offer, _ = ServiceOffer.objects.update_or_create(
+        recent_contacts = ServiceOffer.objects.filter(
+            listing__provider_id=listing.provider_id,
+            created_at__gte=timezone.now() - timedelta(days=1),
+        )
+        if not existing and not recent_contacts.filter(job=job).exists():
+            check_submission_limit(
+                "offer_created",
+                actor_id=request.user.pk,
+                provider_id=listing.provider_id,
+                count=recent_contacts.values("job_id").distinct().count(),
+                limit=settings.SERVICE_DAILY_OFFER_CONTACT_LIMIT,
+                message="Your workshop has reached its offer limit for the past 24 hours.",
+            )
+        offer, created = ServiceOffer.objects.update_or_create(
             job=job,
             listing=listing,
             defaults={
@@ -241,6 +307,13 @@ class JobOffersView(APIView):
                 "revision": existing.revision + 1 if existing else 1,
             },
         )
+        if created:
+            observe_submission(
+                "offer_created",
+                actor_id=request.user.pk,
+                record_id=offer.pk,
+                provider_id=listing.provider_id,
+            )
         return Response(OfferDetails(offer).data)
 
 
@@ -365,3 +438,38 @@ class WithdrawOfferView(APIView):
         offer.revision += 1
         offer.save(update_fields=["withdrawn", "revision"])
         return Response(OfferDetails(offer).data)
+
+
+class QuoteSpamReportWrite(serializers.Serializer):
+    target = serializers.ChoiceField(choices=QuoteSpamReport.Target.choices)
+    target_id = serializers.IntegerField(min_value=1)
+
+
+class QuoteSpamReportView(APIView):
+    permission_classes = [IsAuthenticated]
+    throttle_scope = "service_write"
+
+    @extend_schema(request=QuoteSpamReportWrite, responses={204: None})
+    def post(self, request):
+        form = QuoteSpamReportWrite(data=request.data)
+        form.is_valid(raise_exception=True)
+        target = form.validated_data["target"]
+        target_id = form.validated_data["target_id"]
+        if target == QuoteSpamReport.Target.OFFER:
+            offer = get_object_or_404(
+                ServiceOffer, pk=target_id, job__customer=request.user, removed_by_staff=False
+            )
+            revision, text = offer.revision, offer.scope
+        else:
+            job = get_object_or_404(ServiceJob, pk=target_id)
+            if job.customer_id == request.user.pk or not eligible(request.user, job).exists():
+                raise Http404
+            revision, text = 1, job.scope
+        QuoteSpamReport.objects.get_or_create(
+            reporter=request.user,
+            target=target,
+            target_id=target_id,
+            target_revision=revision,
+            defaults={"reported_text": text},
+        )
+        return Response(status=204)

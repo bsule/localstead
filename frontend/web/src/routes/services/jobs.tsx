@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import {
   createFileRoute,
@@ -19,6 +19,7 @@ import {
   acceptOffer,
   loadJobs,
   postJob,
+  reportQuoteSpam,
   sendOffer,
   closeJob,
   withdrawOffer,
@@ -60,6 +61,7 @@ function Jobs() {
   const { category: initialCategory } = Route.useSearch()
   const router = useRouter()
   const navigate = useNavigate()
+  const quoteAttempt = useRef<{ fingerprint: string; key: string } | null>(null)
   const [categoryValue, setCategoryValue] = useState(initialCategory ?? '')
   const [zipValue, setZipValue] = useState('')
   const [scopeValue, setScopeValue] = useState('')
@@ -152,18 +154,22 @@ function Jobs() {
                 })
                 return
               }
+              const data = {
+                zip_code: zipValue,
+                service_address: addressValue,
+                category: categoryValue,
+                scope: scopeValue,
+              }
+              const fingerprint = JSON.stringify(data)
+              if (quoteAttempt.current?.fingerprint !== fingerprint) {
+                quoteAttempt.current = { fingerprint, key: crypto.randomUUID() }
+              }
               post.mutate(
-                {
-                  data: {
-                    zip_code: zipValue,
-                    service_address: addressValue,
-                    category: categoryValue,
-                    scope: scopeValue,
-                  },
-                },
+                { data: { ...data, request_key: quoteAttempt.current.key } },
                 {
                   onSuccess: (error) => {
                     if (error) return
+                    quoteAttempt.current = null
                     setZipValue('')
                     setScopeValue('')
                     setAddressValue('')
@@ -385,6 +391,11 @@ function Jobs() {
                         {appointmentTime(quote.start, quote.timezone)} ·{' '}
                         {quote.timezone}
                       </p>
+                      <ReportSpam
+                        key={quote.revision}
+                        target="offer"
+                        id={quote.id}
+                      />
                       {quote.status === 'open' && (
                         <button
                           className="market-button"
@@ -441,6 +452,7 @@ function Jobs() {
                   </h3>
                 </div>
                 <p className="market-job-scope">{job.scope}</p>
+                <ReportSpam target="job" id={job.id} />
                 {job.in_home && (
                   <p className="market-chip">
                     <Home size={14} aria-hidden="true" /> In-home service ·
@@ -542,5 +554,27 @@ function Jobs() {
         </section>
       )}
     </main>
+  )
+}
+
+function ReportSpam({ target, id }: { target: 'job' | 'offer'; id: number }) {
+  const report = useMutation({
+    mutationFn: () => reportQuoteSpam({ data: { target, target_id: id } }),
+  })
+  if (report.isSuccess && !report.data) return <p role="status">Report sent.</p>
+  return (
+    <div>
+      <button
+        type="button"
+        className="market-button-quiet"
+        disabled={report.isPending}
+        onClick={() => report.mutate()}
+      >
+        {target === 'job' ? 'Report job as spam' : 'Report offer as spam'}
+      </button>
+      {(report.data || report.isError) && (
+        <p role="alert">{report.data ?? 'Could not send the report.'}</p>
+      )}
+    </div>
   )
 }

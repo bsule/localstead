@@ -134,6 +134,14 @@ function AccountMenu({ viewer }: { viewer: NonNullable<Viewer> }) {
           Signed in as <strong>{viewer.username}</strong>
         </p>
         <nav aria-label="Account shortcuts" className="market-menu-links">
+          <Link
+            to="/services/verify-email"
+            target="_blank"
+            rel="noopener"
+            onClick={() => setOpen(false)}
+          >
+            Verify email
+          </Link>
           <Link to="/services/appointments" onClick={() => setOpen(false)}>
             <CalendarDays size={16} aria-hidden="true" /> My appointments
           </Link>

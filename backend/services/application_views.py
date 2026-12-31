@@ -5,6 +5,9 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from users.email_verification import require_verified_email
+
+from .abuse_observation import require_submission_access
 from .booking_views import Conflict
 from .models import ApplicationEvent, ProviderApplication
 
@@ -75,6 +78,8 @@ class ApplicationView(APIView):
             status = application.status if application else ProviderApplication.Status.DRAFT
             application = serializer.save(applicant=request.user, status=status)
             return Response(ApplicationDetails(application).data)
+        require_submission_access(request.user)
+        require_verified_email(request.user)
         application = serializer.save(
             applicant=request.user,
             status=ProviderApplication.Status.SUBMITTED,

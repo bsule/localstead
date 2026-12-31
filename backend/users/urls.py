@@ -2,6 +2,7 @@ from django.urls import path
 
 from .views import (
     ChangePasswordView,
+    ConfirmVerificationView,
     LoginView,
     LogoutView,
     MeView,
@@ -9,9 +10,12 @@ from .views import (
     PasswordResetRequestView,
     RefreshView,
     RegisterView,
+    SendVerificationView,
 )
 
 urlpatterns = [
+    path("verify-email/", SendVerificationView.as_view()),
+    path("verify-email/confirm/", ConfirmVerificationView.as_view()),
     path("register/", RegisterView.as_view(), name="register"),
     path("login/", LoginView.as_view(), name="login"),
     path("token/refresh/", RefreshView.as_view(), name="token-refresh"),

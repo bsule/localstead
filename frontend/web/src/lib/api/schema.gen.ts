@@ -922,6 +922,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/service-jobs/spam-reports/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["service_jobs_spam_reports_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/service-reviews/{id}/report/": {
         parameters: {
             query?: never;
@@ -1277,6 +1293,38 @@ export interface paths {
          *     token if the refresh token is valid.
          */
         post: operations["users_token_refresh_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/verify-email/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["users_verify_email_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/verify-email/confirm/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["users_verify_email_confirm_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1740,6 +1788,8 @@ export interface components {
             readonly status: components["schemas"]["ServiceJobStatus"];
         };
         JobDetailsRequest: {
+            /** Format: uuid */
+            request_key?: string;
             zip_code: string;
             category: string;
             scope: string;
@@ -1756,6 +1806,7 @@ export interface components {
             reason: string;
         };
         LoginRequest: {
+            challenge_token?: string;
             username: string;
             password: string;
         };
@@ -2233,6 +2284,10 @@ export interface components {
             free_shipping_threshold: string;
             item_count: number;
         };
+        QuoteSpamReportWriteRequest: {
+            target: components["schemas"]["TargetEnum"];
+            target_id: number;
+        };
         RatingFacet: {
             min_rating: number;
             count: number;
@@ -2273,6 +2328,7 @@ export interface components {
             last_name?: string;
             password: string;
             password2: string;
+            challenge_token?: string;
         };
         /**
          * @description * `hide` - hide
@@ -2548,6 +2604,12 @@ export interface components {
             order: components["schemas"]["Order"];
             client_secret: string;
         };
+        /**
+         * @description * `job` - Quote request
+         *     * `offer` - Seller offer
+         * @enum {string}
+         */
+        TargetEnum: "job" | "offer";
         TeamChangeRequest: {
             username: string;
             role: components["schemas"]["TeamChangeRoleEnum"];
@@ -2593,6 +2655,19 @@ export interface components {
         };
         UserResponse: {
             user: components["schemas"]["User"];
+        };
+        VerificationRequest: {
+            status: components["schemas"]["VerificationStatusEnum"];
+        };
+        /**
+         * @description * `sent` - sent
+         *     * `already_verified` - already_verified
+         *     * `cooldown` - cooldown
+         * @enum {string}
+         */
+        VerificationStatusEnum: "sent" | "already_verified" | "cooldown";
+        VerifyEmailRequest: {
+            token: string;
         };
         /**
          * @description * `customer` - customer
@@ -4496,6 +4571,30 @@ export interface operations {
             };
         };
     };
+    service_jobs_spam_reports_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteSpamReportWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["QuoteSpamReportWriteRequest"];
+                "multipart/form-data": components["schemas"]["QuoteSpamReportWriteRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     service_reviews_report_create: {
         parameters: {
             query?: never;
@@ -5074,6 +5173,49 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AccessResponse"];
                 };
+            };
+        };
+    };
+    users_verify_email_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationRequest"];
+                };
+            };
+        };
+    };
+    users_verify_email_confirm_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyEmailRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["VerifyEmailRequest"];
+                "multipart/form-data": components["schemas"]["VerifyEmailRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

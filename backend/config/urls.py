@@ -35,6 +35,7 @@ from services.quote_views import (
     JobOffersView,
     JobsView,
     MatchingJobsView,
+    QuoteSpamReportView,
     WithdrawOfferView,
 )
 from services.report_views import BookingIssuesView, ReportListingView
@@ -71,6 +72,7 @@ urlpatterns = [
     path("api/service-jobs/<int:pk>/close/", CloseJobView.as_view()),
     path("api/service-jobs/<int:pk>/offers/<int:offer_id>/withdraw/", WithdrawOfferView.as_view()),
     path("api/service-jobs/", JobsView.as_view()),
+    path("api/service-jobs/spam-reports/", QuoteSpamReportView.as_view()),
     path("api/service-jobs/matching/", MatchingJobsView.as_view()),
     path("api/service-jobs/<int:pk>/offers/", JobOffersView.as_view()),
     path("api/service-jobs/<int:pk>/offers/<int:offer_id>/accept/", AcceptOfferView.as_view()),
